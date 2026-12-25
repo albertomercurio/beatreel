@@ -97,9 +97,9 @@ jobs:
         run: |
           codesign --verify --deep --strict dist/Beatreel.app
           mkdir stage && cp -R dist/Beatreel.app stage/ && ln -s /Applications stage/Applications
-          hdiutil create -quiet -volname Beatreel -srcfolder stage -format ULFO dist/Beatreel-Mac.dmg
-          hdiutil attach -quiet -nobrowse -mountpoint "$PWD/disk" dist/Beatreel-Mac.dmg
-          mkdir installed && cp -R disk/Beatreel.app installed/ && hdiutil detach -quiet disk
+          hdiutil create -volname Beatreel -srcfolder stage -format ULFO dist/Beatreel-Mac.dmg
+          hdiutil attach -nobrowse -mountpoint "$PWD/disk" dist/Beatreel-Mac.dmg
+          mkdir installed && cp -R disk/Beatreel.app installed/ && hdiutil detach "$PWD/disk"
           ls -la dist/*.dmg
           # without the certificates of GitHub's server, which other Macs don't have
           for check in selftest uitest; do

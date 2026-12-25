@@ -1,6 +1,6 @@
 [project]
 name = "beatreel"
-version = "0.2.0"
+version = "0.2.1"
 description = "Finds the best moments of a beat and turns them into vertical reels"
 license = "MIT"
 requires-python = ">=3.12,<3.13"
