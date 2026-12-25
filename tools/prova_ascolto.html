@@ -1,0 +1,84 @@
+<!DOCTYPE html>
+<html lang="it">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Beatreel, prova di ascolto</title>
+<style>
+:root{color-scheme:light dark;--bg:#f6f6f4;--card:#fff;--ink:#17181a;--soft:#62656b;--line:#e3e3df;--bar:#c9cac6;--on:#d8431f;--on-ink:#fff;--tint:#fdeee9}
+@media (prefers-color-scheme:dark){:root{--bg:#121314;--card:#1b1c1e;--ink:#eeeeec;--soft:#9ea1a6;--line:#2d2f32;--bar:#4a4d51;--on:#ff6a45;--on-ink:#1a0a05;--tint:#2f1d17}}
+*{box-sizing:border-box}
+body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.5 system-ui,-apple-system,"Segoe UI",sans-serif;padding:40px 16px 112px}
+main{max-width:760px;margin:0 auto}
+h1{font-size:28px;line-height:1.2;margin:0 0 8px;letter-spacing:-.01em}
+.lead{color:var(--soft);margin:0 0 32px;max-width:60ch}
+section{background:var(--card);border:1px solid var(--line);border-radius:14px;padding:20px;margin-bottom:20px}
+h2{font-size:20px;margin:0;line-height:1.3}
+.meta{color:var(--soft);font-size:14px;margin:2px 0 16px}
+svg{display:block;width:100%;height:64px;margin-bottom:12px}
+.row{display:grid;grid-template-columns:44px minmax(0,1fr) auto;gap:12px;align-items:center;padding:10px 0;border-top:1px solid var(--line)}
+.play{width:44px;height:44px;border-radius:50%;border:1px solid var(--line);background:transparent;color:inherit;cursor:pointer;display:grid;place-items:center}
+.play[aria-pressed=true]{background:var(--on);border-color:var(--on);color:var(--on-ink)}
+.play svg{width:16px;height:16px;margin:0;fill:currentColor}
+.when{font-weight:600;font-variant-numeric:tabular-nums}
+.top{font-size:12px;font-weight:600;color:var(--on);background:var(--tint);border-radius:6px;padding:2px 7px;margin-left:8px;white-space:nowrap}
+.why{color:var(--soft);font-size:14px}
+.vote{display:flex;gap:4px}
+.vote button,.copy{font:inherit;font-size:14px;border:1px solid var(--line);background:transparent;color:inherit;border-radius:8px;min-height:40px;padding:0 12px;cursor:pointer}
+.vote button[aria-pressed=true]{background:var(--ink);color:var(--card);border-color:var(--ink)}
+label{display:block;font-size:14px;color:var(--soft);padding-top:14px;border-top:1px solid var(--line)}
+input{display:block;width:100%;margin-top:6px;font:inherit;color:var(--ink);background:var(--bg);border:1px solid var(--line);border-radius:8px;padding:9px 12px}
+:focus-visible{outline:2px solid var(--on);outline-offset:2px}
+footer{position:fixed;inset:auto 0 0;background:var(--card);border-top:1px solid var(--line);padding:12px 16px}
+footer div{max-width:760px;margin:0 auto;display:flex;align-items:center;justify-content:space-between;gap:12px}
+.copy{background:var(--on);border-color:var(--on);color:var(--on-ink);font-weight:600;padding:0 18px;min-height:44px}
+textarea{width:100%;max-width:760px;display:block;margin:10px auto 0;height:120px;font:13px/1.4 ui-monospace,Menlo,Consolas,monospace}
+textarea[hidden]{display:none}
+@media (max-width:560px){.row{grid-template-columns:44px minmax(0,1fr)}.vote{grid-column:2}}
+</style>
+</head>
+<body>
+<main>
+<h1>Quali funzionano come reel?</h1>
+<p class="lead">Per ogni beat il programma ha scelto 5 momenti da 8 barre. Ascoltali, vota, poi premi "Copia i voti" e incollali in chat.</p>
+<div id="tracks"></div>
+</main>
+<footer><div><span id="count" aria-live="polite"></span><button class="copy" id="copy">Copia i voti</button></div><textarea id="out" hidden readonly aria-label="Voti da copiare"></textarea></footer>
+<script>
+const T=/*DATA*/[];
+const PLAY='<svg viewBox="0 0 16 16" aria-hidden="true"><path d="M4 2l10 6-10 6z"/></svg>',STOP='<svg viewBox="0 0 16 16" aria-hidden="true"><path d="M3 2h4v12H3zM9 2h4v12H9z"/></svg>';
+const clock=s=>{s=Math.round(s);return Math.floor(s/60)+':'+String(s%60).padStart(2,'0')};
+const el=(tag,props={},...kids)=>{const e=document.createElement(tag);Object.assign(e,props);e.append(...kids);return e};
+const NS='http://www.w3.org/2000/svg',audio=new Audio();let now=null;
+const votes=T.map(t=>t.clips.map(()=>null)),notes=T.map(()=>'');
+const count=()=>{const v=votes.flat();document.getElementById('count').textContent=v.filter(Boolean).length+' votati su '+v.length};
+const paint=(ti,ci,pos)=>T[ti].rects.forEach((r,i)=>{const c=ci==null?null:T[ti].clips[ci];const on=c&&i>=c.bar&&i<c.bar+c.bars;r.style.fill=on?'var(--on)':'var(--bar)';r.style.opacity=on&&pos!=null&&i>c.bar+pos*c.bars?.45:1});
+function stop(){if(!now)return;audio.pause();now.b.innerHTML=PLAY;now.b.setAttribute('aria-pressed',false);now=null}
+audio.onended=stop;
+(function tick(){if(now)paint(now.ti,now.ci,audio.duration?audio.currentTime/audio.duration:0);requestAnimationFrame(tick)})();
+T.forEach((t,ti)=>{
+  const n=t.level.length,svg=document.createElementNS(NS,'svg');
+  svg.setAttribute('viewBox',`0 0 ${n*8} 64`);svg.setAttribute('preserveAspectRatio','none');svg.setAttribute('role','img');svg.setAttribute('aria-label','Volume di '+t.name+' barra per barra');
+  t.rects=t.level.map((v,i)=>{const r=document.createElementNS(NS,'rect'),h=v*60;for(const[k,x]of Object.entries({x:i*8+1,y:32-h/2,width:6,height:h,rx:2}))r.setAttribute(k,x);svg.append(r);return r});
+  const rows=t.clips.map((c,ci)=>{
+    const b=el('button',{className:'play',innerHTML:PLAY});b.setAttribute('aria-pressed',false);b.setAttribute('aria-label',`Ascolta ${t.name} da ${clock(c.start)}`);
+    b.onclick=()=>{const same=now&&now.b===b,old=now;stop();if(old&&old.ti!==ti)paint(old.ti,null);if(same)return;audio.src='data:audio/mp4;base64,'+c.audio;audio.play();now={b,ti,ci};b.innerHTML=STOP;b.setAttribute('aria-pressed',true)};
+    const vote=el('div',{className:'vote'});
+    ['Sì','Forse','No'].forEach(v=>{const k=el('button',{textContent:v});k.setAttribute('aria-pressed',false);k.onclick=()=>{votes[ti][ci]=votes[ti][ci]===v?null:v;[...vote.children].forEach(o=>o.setAttribute('aria-pressed',o.textContent===votes[ti][ci]));count()};vote.append(k)});
+    const when=el('div',{},el('span',{className:'when',textContent:clock(c.start)+' – '+clock(c.end)}));
+    if(ci<2)when.append(el('span',{className:'top',textContent:ci?'2ª scelta':'1ª scelta'}));
+    return el('div',{className:'row'},b,el('div',{},when,el('div',{className:'why',textContent:c.why})),vote);
+  });
+  const input=el('input',{placeholder:'Per esempio 1:32'});input.oninput=()=>notes[ti]=input.value.trim();
+  document.getElementById('tracks').append(el('section',{},el('h2',{textContent:t.name}),el('p',{className:'meta',textContent:[t.artists,t.bpm+' BPM',t.key].filter(Boolean).join(' · ')}),svg,...rows,el('label',{textContent:"C'è un momento migliore che manca?"},input)));
+  paint(ti,0);
+});
+document.getElementById('copy').onclick=async e=>{
+  const text=T.map((t,ti)=>t.name+'\n'+t.clips.map((c,ci)=>`  ${ci+1}. ${clock(c.start)} ${votes[ti][ci]||'-'}`).join('\n')+(notes[ti]?'\n  manca: '+notes[ti]:'')).join('\n');
+  const out=document.getElementById('out');out.value=text;
+  try{await navigator.clipboard.writeText(text);e.target.textContent='Copiati';setTimeout(()=>e.target.textContent='Copia i voti',1800)}catch{out.hidden=false;out.select()}
+};
+count();
+</script>
+</body>
+</html>

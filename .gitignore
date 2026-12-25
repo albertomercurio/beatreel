@@ -1,0 +1,14 @@
+.venv/
+__pycache__/
+*.pyc
+.pytest_cache/
+work/
+dist/
+build/
+node_modules/
+*.ckpt
+*.onnx
+.DS_Store
+prova-ascolto*.html
+esito/
+prova.mp4
