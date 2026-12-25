@@ -50,6 +50,7 @@ class Export:
     stage: str = "running"
     error: str | None = None
     folder: str = ""
+    caption: str = ""
     files: list[str] = field(default_factory=list)
 
 
@@ -81,6 +82,10 @@ class Reel(Look):
 class ExportRequest(BaseModel):
     reels: list[Reel] = Field(min_length=1, max_length=10)
     caption: str = ""
+
+
+class Caption(BaseModel):
+    caption: str
 
 
 class OpenRequest(BaseModel):
@@ -263,6 +268,11 @@ def create_app(key: str | None = None) -> FastAPI:
 
     # --- esportazione ---
 
+    def write_caption(job: Export) -> None:
+        file = Path(job.folder) / "testo per Instagram.txt"
+        # utf-8-sig: senza, il Blocco note dei Windows meno recenti sbaglia accenti ed emoji
+        file.write_text(job.caption.strip() + "\n", encoding="utf-8-sig")
+
     def run_export(job: Export, project: Project, body: ExportRequest) -> None:
         try:
             folder = Path(settings.load().output) / _safe_name(project.track.name)
@@ -281,8 +291,7 @@ def create_app(key: str | None = None) -> FastAPI:
                     render.render(project.media, project.track.wav, h, look.style(), target, progress)
                 job.files.append(str(target))
                 job.done = number
-            if body.caption.strip():
-                (folder / "testo per Instagram.txt").write_text(body.caption.strip() + "\n", encoding="utf-8")
+            write_caption(job)
             job.progress, job.stage = 1.0, "ready"
         except Exception as error:
             traceback.print_exc()
@@ -293,7 +302,7 @@ def create_app(key: str | None = None) -> FastAPI:
         project = ready(project_id)
         for reel in body.reels:
             window(project, reel.start_bar, reel.bars)
-        job = Export(uuid.uuid4().hex[:12], len(body.reels))
+        job = Export(uuid.uuid4().hex[:12], len(body.reels), caption=body.caption)
         exports[job.id] = job
         threading.Thread(target=run_export, args=(job, project, body), daemon=True).start()
         return asdict(job)
@@ -304,10 +313,22 @@ def create_app(key: str | None = None) -> FastAPI:
             raise HTTPException(404, "Esportazione non trovata")
         return asdict(exports[job_id])
 
+    @app.put("/api/exports/{job_id}/caption")
+    def change_caption(job_id: str, body: Caption):
+        """Il testo si può ritoccare anche mentre i video si stanno creando."""
+        export_state(job_id)
+        job = exports[job_id]
+        job.caption = body.caption
+        if job.stage == "ready":
+            write_caption(job)
+        return {"ok": True}
+
     @app.post("/api/open")
     def open_folder(body: OpenRequest):
         """Mostra nel sistema un file o una cartella, ma solo tra quelli esportati."""
         path, root = Path(body.path).resolve(), Path(settings.load().output).resolve()
+        if path == root:
+            root.mkdir(parents=True, exist_ok=True)
         if not path.exists() or not (path == root or root in path.parents):
             raise HTTPException(404, "Cartella non trovata")
         if os.name == "nt":

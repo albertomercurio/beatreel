@@ -228,7 +228,9 @@ def _filters(source: Source, style: Style, place: dict) -> str:
     if not source.has_video:
         return "[0:v]null[v0];"
     clean = "crop={}:{}:{}:{},".format(*source.crop) if source.crop else ""
-    head = f"[0:v]{clean}fps={source.fps:g},setsar=1"
+    # start_time: se il taglio cade tra due fotogrammi il primo mancherebbe (lampo nero nel loop)
+    # tpad: se le immagini finiscono un attimo prima della musica, resta l'ultima
+    head = f"[0:v]{clean}fps={source.fps:g}:start_time=0,tpad=stop_mode=clone:stop_duration=1,setsar=1"
     if style.layout == "crop":
         # prima si ritaglia, poi si ingrandisce solo quello che resta
         w, h = source.size
@@ -305,7 +307,7 @@ def make_proxy(source: Source, wav: str | Path, out: Path) -> Path:
         clean = "crop={}:{}:{}:{},".format(*source.crop) if source.crop else ""
         cmd = [
             "-i", source.path, "-i", str(wav), "-map", "0:v:0", "-map", "1:a:0",
-            "-vf", f"{clean}fps={source.fps:g},scale=-2:480,format=yuv420p",
+            "-vf", f"{clean}fps={source.fps:g}:start_time=0,scale=-2:480,format=yuv420p",
             "-c:v", "libx264", "-preset", "veryfast", "-crf", "25", "-g", "15", "-c:a", "aac", "-b:a", "192k",
         ]
     partial = out.with_name("partial-" + out.name)

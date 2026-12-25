@@ -1,5 +1,6 @@
 import subprocess
 import time
+from pathlib import Path
 
 import pytest
 from conftest import BAR, BPM
@@ -76,6 +77,34 @@ def test_export(client, project, layout):
     seconds, info = _duration(job["files"][0])
     assert seconds == pytest.approx(4 * BAR, abs=0.05)
     assert "1080x1920" in info and "h264" in info and "aac" in info and "25 fps" in info
+
+
+def test_picture_starts_with_the_sound(client, project):
+    """Il taglio cade in punti diversi rispetto ai fotogrammi: il primo non deve mai mancare."""
+    reels = [{"start_bar": b, "bars": 1, "layout": "crop"} for b in (0, 3, 5, 10, 17, 22)]
+    job = client.post(f"/api/projects/{project['id']}/exports", json={"reels": reels}).json()
+    while job["stage"] == "running":
+        time.sleep(0.1)
+        job = client.get(f"/api/exports/{job['id']}").json()
+    assert len(job["files"]) == len(reels), job
+    for path in job["files"]:
+        seconds, info = _duration(path)
+        video = next(line for line in info.splitlines() if "Video:" in line)
+        assert ", start " not in video, video
+        assert seconds == pytest.approx(BAR, abs=0.05)
+
+
+def test_caption_edits_reach_the_file(client, project):
+    body = {"reels": [{"start_bar": 8, "bars": 1}], "caption": "prima"}
+    job = client.post(f"/api/projects/{project['id']}/exports", json=body).json()
+    client.put(f"/api/exports/{job['id']}/caption", json={"caption": "durante è"})
+    while job["stage"] == "running":
+        time.sleep(0.1)
+        job = client.get(f"/api/exports/{job['id']}").json()
+    text = Path(job["folder"]) / "testo per Instagram.txt"
+    assert text.read_text(encoding="utf-8-sig") == "durante è\n"
+    client.put(f"/api/exports/{job['id']}/caption", json={"caption": "dopo"})
+    assert text.read_text(encoding="utf-8-sig") == "dopo\n"
 
 
 def test_export_past_the_end_is_refused(client, project):

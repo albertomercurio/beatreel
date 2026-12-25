@@ -12,3 +12,5 @@ node_modules/
 prova-ascolto*.html
 esito/
 prova.mp4
+.claude/
+engine/beatreel/ui/
