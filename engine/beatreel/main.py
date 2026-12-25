@@ -20,6 +20,27 @@ i{display:block;width:120px;height:4px;margin:18px auto 0;border-radius:4px;back
 </style><div>Beatreel<i></i></div>"""
 
 
+def _screen(webview) -> tuple[float, float]:
+    """Schermo principale in punti, cioè già diviso per l'ingrandimento scelto nel sistema."""
+    if os.name == "nt":
+        import ctypes
+
+        user32 = ctypes.windll.user32
+        scale = user32.GetDpiForSystem() / 96
+        return user32.GetSystemMetrics(0) / scale, user32.GetSystemMetrics(1) / scale
+    return webview.screens[0].width, webview.screens[0].height
+
+
+def window_shape(width: float, height: float) -> dict:
+    """Se lo schermo è piccolo o molto ingrandito si apre a tutto schermo: i pulsanti in basso devono vedersi."""
+    return {
+        "width": int(min(1180, max(900, width - 40))),
+        "height": int(min(820, max(640, height - 90))),
+        "min_size": (900, 640),
+        "maximized": width < 1220 or height < 910,
+    }
+
+
 def _start_server():
     import uvicorn
 
@@ -49,7 +70,7 @@ def main() -> int:
 
     if test == "--uitest":
         url, key = _start_server()
-        return selftest.in_window(webview, selftest.Api(url, key), sys.argv[2], Path(sys.argv[3]))
+        return selftest.in_window(webview, selftest.Api(url, key), sys.argv[2], Path(sys.argv[3]), _screen(webview), window_shape)
 
     def load(window):  # la finestra appare subito, il motore si carica dietro
         try:
@@ -60,7 +81,7 @@ def main() -> int:
             window.load_html(f"<p style='font:16px system-ui;padding:40px'>Beatreel non è riuscito a partire.<br>{error}</p>")
 
     webview.settings["OPEN_EXTERNAL_LINKS_IN_BROWSER"] = True
-    window = webview.create_window("Beatreel", html=SPLASH, width=1180, height=820, min_size=(900, 640))
+    window = webview.create_window("Beatreel", html=SPLASH, **window_shape(*_screen(webview)))
     webview.start(load, window, debug=bool(os.environ.get("BEATREEL_DEBUG")))
     return 0
 

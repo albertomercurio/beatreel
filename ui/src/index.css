@@ -132,6 +132,7 @@
     }
 }
 body { overflow: hidden; -webkit-user-select: none; user-select: none; }
+* { scrollbar-width: thin; scrollbar-color: var(--input) transparent; }
 input, textarea { -webkit-user-select: text; user-select: text; }
 .wide { font-stretch: 78%; font-weight: 800; letter-spacing: -0.01em; }
 @media (prefers-reduced-motion: reduce) { *, ::before, ::after { transition: none !important; animation-duration: 0.01ms !important; } }

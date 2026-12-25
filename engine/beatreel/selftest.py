@@ -68,7 +68,7 @@ def headless(api: Api, source: str, report: Path) -> int:
     return _report(report, outcome)
 
 
-def in_window(webview, api: Api, source: str, report: Path) -> int:
+def in_window(webview, api: Api, source: str, report: Path, screen, shape) -> int:
     outcome: dict = {"ok": False}
 
     def drive(window):
@@ -91,6 +91,8 @@ def in_window(webview, api: Api, source: str, report: Path) -> int:
             window.evaluate_js("document.querySelector('[aria-label=\"Ascolta il reel\"]').click()")
             until(f"document.querySelector('video').currentTime > {before} + 1", "il video non parte")
             outcome["plays"] = True
+            outcome["screen"] = screen
+            outcome["page"] = window.evaluate_js("[innerWidth, innerHeight, devicePixelRatio]")
             time.sleep(3)  # tempo per la foto della finestra
             click("Esporta questo reel")
             outcome["dialog"] = until(
@@ -104,6 +106,6 @@ def in_window(webview, api: Api, source: str, report: Path) -> int:
 
     api("/api/settings", api("/api/settings"), "PUT")  # come dopo la prima configurazione
     project = api.analyze(source, proxy=True)["id"]
-    window = webview.create_window("Beatreel", f"{api.url}/?k={api.key}&p={project}", width=1180, height=820)
+    window = webview.create_window("Beatreel", f"{api.url}/?k={api.key}&p={project}", **shape(*screen))
     webview.start(drive, window)
     return _report(report, outcome)
