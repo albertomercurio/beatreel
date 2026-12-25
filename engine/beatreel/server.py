@@ -128,7 +128,7 @@ def create_app(key: str | None = None) -> FastAPI:
         if request.url.path.startswith("/api/"):
             given = request.headers.get("x-beatreel") or request.query_params.get("k") or ""
             if not secrets.compare_digest(given.encode(), app.state.key.encode()):
-                return JSONResponse({"detail": "Accesso non autorizzato"}, status_code=403)
+                return JSONResponse({"detail": "Questa pagina funziona solo dentro il programma. Chiudila e apri Beatreel."}, status_code=403)
         return await call_next(request)
 
     def get(project_id: str) -> Project:
