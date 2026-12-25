@@ -1,6 +1,6 @@
 import pytest
 
-from beatreel.ingest import IngestError, load, parse_bpm, parse_key, parse_title
+from beatreel.ingest import download_problem, IngestError, load, parse_bpm, parse_key, parse_title
 
 
 @pytest.mark.parametrize("title, expected", [
@@ -28,3 +28,13 @@ def test_bpm_and_key(text, bpm, key):
 def test_missing_file(tmp_path):
     with pytest.raises(IngestError, match="File non trovato"):
         load(str(tmp_path / "manca.mp4"), tmp_path)
+
+
+@pytest.mark.parametrize("detail, words", [
+    ("ERROR: [youtube] aaa: This video is unavailable", "non esiste"),
+    ("ERROR: [youtube] aaa: Private video. Sign in if you've been granted access", "privato"),
+    ("ERROR: Unable to download webpage: [Errno 8] nodename nor servname provided", "connessione"),
+    ("ERROR: [youtube] aaa: Sign in to confirm you're not a bot", "file originale"),
+])
+def test_download_problems_are_explained(detail, words):
+    assert words in download_problem(detail)

@@ -48,6 +48,12 @@ def _duration(path):
     return int(h) * 3600 + int(m) * 60 + float(s), text
 
 
+def test_long_file_names_keep_everything_useful(client):
+    name = "ARTISTA x ALTRO TYPE BEAT - " + "Titolo lunghissimo " * 5 + "(Prod. XYZ) 140 bpm.mp4"
+    path = client.post("/api/upload", params={"name": name}, content=b"x").json()["path"]
+    assert path.endswith("140 bpm.mp4")
+
+
 def test_other_pages_are_refused(client):
     assert client.get("/api/settings", headers={"X-Beatreel": "sbagliata"}).status_code == 403
 

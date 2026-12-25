@@ -113,6 +113,15 @@ def is_url(source: str) -> bool:
     return bool(re.match(r"https?://", source.strip(), re.I))
 
 
+def download_problem(detail: str) -> str:
+    """Traduce i motivi più comuni; per gli altri lascia il dettaglio, utile a chi aiuta."""
+    if re.search(r"video (is )?(unavailable|private)|private video|not available|been removed", detail, re.I):
+        return "Questo video non esiste, è privato o non è disponibile. Controlla il link."
+    if re.search(r"getaddrinfo|name resolution|nodename nor servname|timed out|connection", detail, re.I):
+        return "Non riesco a collegarmi a YouTube. Controlla la connessione e riprova."
+    return f"YouTube non mi lascia scaricare questo video. Riprova più tardi o usa il file originale.\n{detail}"
+
+
 def ytdlp_command(progress=None) -> list[str]:
     """In sviluppo quello dell'ambiente, nel programma quello scaricato dall'app."""
     if not paths.FROZEN and (local := paths.bundled_binary("yt-dlp")):
@@ -142,7 +151,7 @@ def _download(url: str, folder: Path, progress=None) -> tuple[Path, dict]:
         if result.returncode or not existing:
             lines = [l for l in result.stderr.splitlines() if l.startswith("ERROR")]
             detail = lines[-1] if lines else result.stderr[-300:]
-            raise IngestError(f"Download da YouTube non riuscito. Prova con il file originale.\n{detail}")
+            raise IngestError(download_problem(detail))
     return existing[0], json.loads(info_path.read_text(encoding="utf-8"))
 
 

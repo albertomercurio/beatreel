@@ -101,8 +101,8 @@ def _clean_old(workdir: Path) -> None:
             pass
 
 
-def _safe_name(text: str) -> str:
-    return re.sub(r'[<>:"/\\|?*\x00-\x1f]', "", text).strip(" .")[:80] or "beat"
+def _safe_name(text: str, size: int = 80) -> str:
+    return re.sub(r'[<>:"/\\|?*\x00-\x1f]', "", text).strip(" .")[:size].rstrip(" .") or "beat"
 
 
 def _free_path(path: Path) -> Path:
@@ -186,7 +186,8 @@ def create_app(key: str | None = None) -> FastAPI:
     async def upload(request: Request, name: str):
         folder = paths.data_dir() / "uploads" / uuid.uuid4().hex[:12]
         folder.mkdir(parents=True)
-        target = folder / (_safe_name(Path(name).stem) + Path(_safe_name(name)).suffix)
+        kind = re.sub(r"[^\w.]", "", Path(name).suffix)[:10]
+        target = folder / (_safe_name(Path(name).stem, 150) + kind)
         with target.open("wb") as out:
             async for block in request.stream():
                 out.write(block)

@@ -147,12 +147,13 @@ export function Editor({ project, settings, gear, onNew, onProject, onLayout }: 
             {picks.map((pick, i) => {
               const active = i === selected
               const from = time(startOf(i))
+              const why = startOf(i) === pick.start_bar ? pick.reasons.join(', ') : 'Scelto da te'
               return (
                 <li key={pick.start_bar} className={cn('flex items-center gap-3 px-2 transition-colors', active ? 'bg-primary/8' : 'hover:bg-muted/60')}>
                   <button type="button" onClick={() => choose(i)} aria-current={active} className="flex h-12 min-w-0 flex-1 items-center gap-3 text-left focus-visible:ring-3 focus-visible:ring-ring/50 focus-visible:outline-none">
                     {active && playing ? <Pause className="size-4 shrink-0 fill-current text-primary" /> : <Play className={cn('size-4 shrink-0 fill-current', active ? 'text-primary' : 'text-muted-foreground')} />}
                     <span className="w-4 text-sm text-muted-foreground tabular-nums">{i + 1}</span>
-                    <span className="min-w-0 flex-1 truncate" title={pick.reasons.join(', ')}>{pick.reasons.join(', ')}</span>
+                    <span className="min-w-0 flex-1 truncate" title={why}>{why}</span>
                   </button>
                   {active && (
                     <span className="flex items-center">
