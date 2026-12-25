@@ -2,7 +2,7 @@ import { Settings2 } from 'lucide-react'
 import { useCallback, useEffect, useRef, useState } from 'react'
 import { SettingsDialog } from '@/components/SettingsDialog'
 import { Button } from '@/components/ui/button'
-import { get, message, send, upload, type Layout, type Project, type Settings } from '@/lib/api'
+import { get, message, opened, send, upload, type Layout, type Project, type Settings } from '@/lib/api'
 import { Editor } from '@/screens/Editor'
 import { Home } from '@/screens/Home'
 import { Working } from '@/screens/Working'
@@ -31,6 +31,13 @@ export default function App() {
       setError(state.error ?? 'Analisi non riuscita.')
     } else setProject(state)
   }, [])
+
+  // la prova automatica apre la finestra su un pezzo già analizzato
+  useEffect(() => {
+    if (!opened) return
+    current.current = opened
+    refresh(opened).catch((e) => setError(message(e)))
+  }, [refresh])
 
   const waiting = project && (project.stage !== 'ready' || (!project.proxy && !project.proxy_error))
   useEffect(() => {

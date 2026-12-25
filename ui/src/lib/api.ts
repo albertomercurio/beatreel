@@ -32,6 +32,7 @@ export type Settings = {
 const params = new URLSearchParams(location.search)
 const key = params.get('k') ?? sessionStorage.getItem('k') ?? ''
 sessionStorage.setItem('k', key)
+export const opened = params.get('p')
 if (params.has('k')) history.replaceState(null, '', location.pathname)
 
 type Query = Record<string, string | number | boolean>
