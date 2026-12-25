@@ -1,0 +1,65 @@
+name: Test e programma
+on:
+  push:
+    branches: [main]
+    tags: ["v*"]
+  workflow_dispatch:
+permissions:
+  contents: read
+concurrency:
+  group: ${{ github.workflow }}-${{ github.ref }}
+  cancel-in-progress: true
+jobs:
+  build:
+    strategy:
+      fail-fast: false
+      matrix:
+        os: [windows-latest, macos-latest]
+    runs-on: ${{ matrix.os }}
+    timeout-minutes: 40
+    defaults:
+      run:
+        shell: bash
+    env:
+      PYTHONUTF8: "1"
+    steps:
+      - uses: actions/checkout@v4
+      - uses: astral-sh/setup-uv@v6
+        with:
+          enable-cache: true
+      - run: uv sync --frozen --group build
+      - run: uv run --no-sync python packaging/fetch_model.py
+      - name: Test
+        run: uv run --no-sync pytest -q
+      - name: Costruisce il programma
+        run: uv run --no-sync pyinstaller packaging/beatreel.spec --noconfirm --log-level WARN
+      - name: Beat di prova
+        run: uv run --no-sync python packaging/make_test_beat.py prova.mp4
+      - name: Il programma vero analizza il beat
+        run: |
+          if [ "$RUNNER_OS" = Windows ]; then APP=dist/Beatreel/Beatreel.exe; else APP=dist/Beatreel.app/Contents/MacOS/Beatreel; fi
+          mkdir -p esito
+          "$APP" --selftest "$PWD/prova.mp4" "$PWD/esito/selftest.json" || true
+          cat esito/selftest.json
+          grep -q '"ok": true' esito/selftest.json
+      - name: La finestra si apre (Windows)
+        if: runner.os == 'Windows'
+        shell: pwsh
+        run: |
+          $p = Start-Process dist/Beatreel/Beatreel.exe -PassThru
+          Start-Sleep 25
+          Add-Type -AssemblyName System.Windows.Forms, System.Drawing
+          $b = [System.Windows.Forms.Screen]::PrimaryScreen.Bounds
+          $img = New-Object System.Drawing.Bitmap $b.Width, $b.Height
+          [System.Drawing.Graphics]::FromImage($img).CopyFromScreen(0, 0, 0, 0, $img.Size)
+          $img.Save("$PWD/esito/finestra.png")
+          $p.Refresh()
+          "chiuso: $($p.HasExited)  titolo: $($p.MainWindowTitle)" | Tee-Object esito/finestra.txt
+          Get-Content "$env:LOCALAPPDATA/Beatreel/beatreel.log" -ErrorAction SilentlyContinue
+          if ($p.HasExited -or $p.MainWindowTitle -ne 'Beatreel') { exit 1 }
+          Stop-Process -Id $p.Id -Force
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: esito-${{ runner.os }}
+          path: esito
