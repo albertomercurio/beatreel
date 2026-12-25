@@ -101,8 +101,9 @@ jobs:
           hdiutil attach -quiet -nobrowse -mountpoint "$PWD/disco" dist/Beatreel-Mac.dmg
           mkdir installata && cp -R disco/Beatreel.app installata/ && hdiutil detach -quiet disco
           ls -la dist/*.dmg
+          # senza i certificati del server di GitHub, che sugli altri Mac non ci sono
           for prova in selftest uitest; do
-            env -i HOME="$HOME" PATH=/usr/bin:/bin TMPDIR="$TMPDIR" installata/Beatreel.app/Contents/MacOS/Beatreel \
+            env -i HOME="$HOME" PATH=/usr/bin:/bin TMPDIR="$TMPDIR" SSL_CERT_FILE=/nessuno SSL_CERT_DIR=/nessuno installata/Beatreel.app/Contents/MacOS/Beatreel \
               --$prova "$PWD/LUNA TYPE BEAT - Marea.mp4" "$PWD/esito/$prova.json" || true
             cat esito/$prova.json
           done

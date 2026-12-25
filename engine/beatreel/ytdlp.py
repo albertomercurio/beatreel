@@ -9,10 +9,13 @@ from __future__ import annotations
 import hashlib
 import json
 import os
+import ssl
 import sys
 import time
 import urllib.request
 from pathlib import Path
+
+import certifi
 
 from . import paths
 
@@ -21,8 +24,20 @@ ASSET = {"win32": "yt-dlp.exe", "darwin": "yt-dlp_macos"}.get(sys.platform, "yt-
 CHECK_EVERY = 24 * 3600
 
 
+def _tls() -> ssl.SSLContext:
+    """Certificati del sistema più quelli inclusi nel programma.
+
+    Sul Mac il Python impacchettato non trova quelli di sistema; su Windows invece servono,
+    perché alcuni antivirus aggiungono lì il proprio.
+    """
+    context = ssl.create_default_context()
+    context.load_verify_locations(certifi.where())
+    return context
+
+
 def _get(url: str, timeout: int = 30):
-    return urllib.request.urlopen(urllib.request.Request(url, headers={"User-Agent": "Beatreel"}), timeout=timeout)
+    request = urllib.request.Request(url, headers={"User-Agent": "Beatreel"})
+    return urllib.request.urlopen(request, timeout=timeout, context=_tls())
 
 
 def _latest_tag() -> str:

@@ -11,3 +11,4 @@ Il codice di Beatreel ha licenza MIT. Il programma installato include o scarica 
 | [librosa](https://github.com/librosa/librosa) | analisi audio | ISC |
 | [ONNX Runtime](https://github.com/microsoft/onnxruntime) | esecuzione del modello | MIT |
 | [Archivo](https://github.com/Omnibus-Type/Archivo) | carattere delle scritte | SIL OFL 1.1 |
+| [certifi](https://github.com/certifi/python-certifi) | certificati per le connessioni sicure | MPL 2.0 |

@@ -61,9 +61,10 @@ wheels = [
 
 [[package]]
 name = "beatreel"
-version = "0.1.0"
+version = "0.1.1"
 source = { editable = "." }
 dependencies = [
+    { name = "certifi" },
     { name = "fastapi" },
     { name = "imageio-ffmpeg" },
     { name = "librosa" },
@@ -95,6 +96,7 @@ model = [
 
 [package.metadata]
 requires-dist = [
+    { name = "certifi", specifier = ">=2026.11.20" },
     { name = "fastapi", specifier = ">=0.115" },
     { name = "imageio-ffmpeg", specifier = ">=0.8" },
     { name = "librosa", specifier = ">=1.0" },
