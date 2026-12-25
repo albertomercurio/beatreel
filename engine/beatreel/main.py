@@ -51,8 +51,21 @@ def _selftest(source: str, report: Path) -> int:
         if state["stage"] == "error":
             raise RuntimeError(state["error"])
         outcome |= {"bpm": state["grid"]["bpm"], "analysis_seconds": round(time.time() - began, 1)}
-        outcome["picks"] = [p["start_bar"] for p in call(f"/api/projects/{project}/picks")]
-        outcome["ok"] = bool(outcome["picks"])
+        picks = call(f"/api/projects/{project}/picks")
+        outcome["picks"] = [p["start_bar"] for p in picks]
+        began = time.time()
+        reels = [
+            {"start_bar": p["start_bar"], "bars": 8, "layout": look, **{k: state["texts"][k] for k in ("title", "footer")}}
+            for p, look in zip(picks, ("full", "crop"))
+        ]
+        job = call(f"/api/projects/{project}/exports", {"reels": reels, "caption": state["texts"]["caption"]})
+        while job["stage"] == "running":
+            time.sleep(0.3)
+            job = call(f"/api/exports/{job['id']}")
+        if job["stage"] == "error":
+            raise RuntimeError(job["error"])
+        outcome |= {"export_seconds": round(time.time() - began, 1), "files": job["files"]}
+        outcome["ok"] = len(job["files"]) == 2 and all(Path(f).stat().st_size > 100_000 for f in job["files"])
     except Exception as error:
         outcome["error"] = repr(error)
     report.write_text(json.dumps(outcome, indent=1), encoding="utf-8")

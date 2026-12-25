@@ -2,6 +2,7 @@
 
 from __future__ import annotations
 
+import hashlib
 import json
 import os
 import re
@@ -166,7 +167,9 @@ def load(source: str, workdir: Path, progress=None) -> Track:
         video = Path(source).expanduser()
         if not video.is_file():
             raise IngestError(f"File non trovato: {video}")
-        folder = workdir / re.sub(r"\W+", "_", video.stem)
+        stat = video.stat()  # due file diversi con lo stesso nome non devono mescolarsi
+        mark = hashlib.sha1(f"{video.resolve()}{stat.st_size}{stat.st_mtime_ns}".encode()).hexdigest()[:8]
+        folder = workdir / f"{re.sub(r'\W+', '_', video.stem)[:50]}-{mark}"
         folder.mkdir(parents=True, exist_ok=True)
         title, description, tags = video.stem, "", []
 

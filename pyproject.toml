@@ -16,7 +16,6 @@ dependencies = [
   "fastapi>=0.115",
   "uvicorn>=0.30",
   "pywebview>=6",
-  "python-multipart>=0.0.37",
   "platformdirs>=4.16.0",
 ]
 

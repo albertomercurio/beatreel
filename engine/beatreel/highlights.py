@@ -59,13 +59,13 @@ def _window_similarity(similarity: np.ndarray, n: int) -> np.ndarray:
     return out
 
 
-def _music_end(loudness: np.ndarray) -> int:
+def music_end(loudness: np.ndarray) -> int:
     audible = np.flatnonzero(loudness > loudness.max() - 30)
     return int(audible[-1]) + 1 if len(audible) else len(loudness)
 
 
 def score_windows(grid: Grid, f: BarFeatures, bars: int) -> tuple[np.ndarray, dict[str, np.ndarray], np.ndarray]:
-    end = _music_end(f.loudness)
+    end = music_end(f.loudness)
     if end < bars:
         raise ValueError(f"Il pezzo dura solo {end} barre: scegli una durata più corta.")
     loud, bass = f.loudness[:end], f.bass[:end]

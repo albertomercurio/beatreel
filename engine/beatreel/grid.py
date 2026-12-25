@@ -93,6 +93,7 @@ def _refine_phase(y: np.ndarray, sr: int, phase: float, period: float, duration:
 
 def build_grid(
     y: np.ndarray, sr: int, beats: np.ndarray, downbeats: np.ndarray, declared_bpm: float | None = None,
+    force: bool = False,
 ) -> Grid:
     duration = len(y) / sr
     if len(beats) < 8:
@@ -111,6 +112,8 @@ def build_grid(
         )
         if declared_ok:
             fitted = declared_bpm if abs(same - fitted) < 0.15 else fitted / ratio
+    if declared_bpm and force:  # corretto a mano dall'utente: ha ragione lui
+        fitted, declared_ok = declared_bpm, True
     if not declared_bpm and fitted < 85:
         # nella trap il modello sente il mezzo tempo (65 per un beat a 130)
         fitted *= 2

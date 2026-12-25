@@ -17,11 +17,16 @@ class Analysis:
     grid: grid.Grid
     features: features.BarFeatures
 
+    @property
+    def end_bar(self) -> int:
+        """Prima barra dopo la fine della musica (il silenzio in coda non conta)."""
+        return highlights.music_end(self.features.loudness)
+
     def pick(self, bars: int = 8, count: int = 5) -> list[highlights.Highlight]:
         return highlights.pick(self.grid, self.features, bars, count)
 
 
-def analyze(wav: str | Path, bpm: float | None = None, progress=None) -> Analysis:
+def analyze(wav: str | Path, bpm: float | None = None, progress=None, force_bpm: bool = False) -> Analysis:
     wav = Path(wav)
     y, sr = sf.read(wav, dtype="float32", always_2d=True)
     y = y.mean(axis=1)
@@ -32,5 +37,5 @@ def analyze(wav: str | Path, bpm: float | None = None, progress=None) -> Analysi
     else:
         beats, downbeats = beat_model.detect(y, sr, progress)
         np.savez(cache, b=beats, d=downbeats)
-    g = grid.build_grid(y, sr, beats, downbeats, bpm)
+    g = grid.build_grid(y, sr, beats, downbeats, bpm, force_bpm)
     return Analysis(g, features.compute(y, sr, g))
