@@ -1,7 +1,7 @@
-"""Prove automatiche del programma installato, usate dalla verifica su Windows e Mac.
+"""Automatic checks of the installed app, used by the Windows and Mac builds.
 
---selftest SORGENTE ESITO.json   flusso completo senza finestra
---uitest SORGENTE ESITO.json     apre la finestra vera e la usa: ascolto ed esportazione
+--selftest SOURCE REPORT.json   full flow without a window
+--uitest SOURCE REPORT.json     opens the real window and uses it: playback and export
 """
 
 from __future__ import annotations
@@ -84,27 +84,27 @@ def in_window(webview, api: Api, source: str, report: Path, screen, shape) -> in
             window.evaluate_js(f"[...document.querySelectorAll('button')].find(b => b.innerText.trim() === {text!r}).click()")
 
         try:
-            until("document.querySelector('video')?.readyState >= 2", "il video non si carica")
+            until("document.querySelector('video')?.readyState >= 2", "the video does not load")
             outcome["engine"] = window.evaluate_js("navigator.userAgent")
-            window.evaluate_js("document.querySelector('video').muted = true")  # senza clic vero l'audio è bloccato
+            window.evaluate_js("document.querySelector('video').muted = true")  # without a real click, sound is blocked
             before = window.evaluate_js("document.querySelector('video').currentTime")
-            window.evaluate_js("document.querySelector('[aria-label=\"Ascolta il reel\"]').click()")
-            until(f"document.querySelector('video').currentTime > {before} + 1", "il video non parte")
+            window.evaluate_js("document.querySelector('[aria-label=\"Play the reel\"]').click()")
+            until(f"document.querySelector('video').currentTime > {before} + 1", "the video does not start")
             outcome["plays"] = True
             outcome["screen"] = screen
             outcome["page"] = window.evaluate_js("[innerWidth, innerHeight, devicePixelRatio]")
-            time.sleep(3)  # tempo per la foto della finestra
-            click("Esporta questo reel")
+            time.sleep(3)  # time for the window screenshot
+            click("Export this reel")
             outcome["dialog"] = until(
-                "/Reel pronto|non è riuscito/.test(document.querySelector('[role=dialog]')?.innerText)"
-                " && document.querySelector('[role=dialog]').innerText", "il reel non si esporta", 120)
-            outcome["ok"] = "Reel pronto" in outcome["dialog"]
+                "/Reel ready|failed/.test(document.querySelector('[role=dialog]')?.innerText)"
+                " && document.querySelector('[role=dialog]').innerText", "the reel is not exported", 120)
+            outcome["ok"] = "Reel ready" in outcome["dialog"]
             time.sleep(3)
         except Exception as error:
             outcome["error"] = repr(error)
         window.destroy()
 
-    api("/api/settings", api("/api/settings"), "PUT")  # come dopo la prima configurazione
+    api("/api/settings", api("/api/settings"), "PUT")  # as after the first setup
     project = api.analyze(source, proxy=True)["id"]
     window = webview.create_window("Beatreel", f"{api.url}/?k={api.key}&p={project}", **shape(*screen))
     webview.start(drive, window)

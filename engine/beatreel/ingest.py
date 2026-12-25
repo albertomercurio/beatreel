@@ -1,4 +1,4 @@
-"""Dal link YouTube (o dal file originale) a video, wav e metadati."""
+"""From a YouTube link (or the original file) to video, wav and metadata."""
 
 from __future__ import annotations
 
@@ -18,7 +18,7 @@ SAMPLE_RATE = 44100
 
 
 class IngestError(RuntimeError):
-    """Errore da mostrare all'utente così com'è."""
+    """An error to show to the user as is."""
 
 
 @dataclass
@@ -47,13 +47,13 @@ def run(cmd: list[str]) -> subprocess.CompletedProcess:
     )
 
 
-# --- metadati ---------------------------------------------------------------
+# --- metadata ---------------------------------------------------------------
 
 _KEY = r"[A-G](?:#|b|♯|♭)?\s?(?:maj(?:or)?|min(?:or)?|m)?"
 _BPM_PATTERNS = [
     re.compile(r"(?<!\d)(\d{2,3})(?:[.,]\d+)?\s*bpm\b", re.I),
     re.compile(r"\bbpm\s*[:\-]?\s*(\d{2,3})(?!\d)", re.I),
-    # forma compatta usata nelle descrizioni: "(C#m 130)" oppure "(130 C#m)"
+    # compact form used in descriptions: "(C#m 130)" or "(130 C#m)"
     re.compile(rf"\(\s*{_KEY}\s*[,\-/|]?\s*(\d{{2,3}})\s*\)"),
     re.compile(rf"\(\s*(\d{{2,3}})\s*[,\-/|]?\s*{_KEY}\s*\)"),
 ]
@@ -83,7 +83,7 @@ def parse_key(text: str) -> str | None:
 
 
 def parse_title(title: str) -> tuple[str, str, str]:
-    """Titolo da type beat -> (nome del beat, artisti, producer)."""
+    """Type beat title -> (beat name, artists, producer)."""
     text = title.strip()
     producer = ""
     if match := re.search(r"[\(\[]\s*prod\.?\s*(?:by\s+)?([^\)\]]+)[\)\]]", text, re.I):
@@ -106,7 +106,7 @@ def parse_title(title: str) -> tuple[str, str, str]:
     return name, artists, producer
 
 
-# --- sorgenti ---------------------------------------------------------------
+# --- sources ----------------------------------------------------------------
 
 
 def is_url(source: str) -> bool:
@@ -114,22 +114,22 @@ def is_url(source: str) -> bool:
 
 
 def download_problem(detail: str) -> str:
-    """Traduce i motivi più comuni; per gli altri lascia il dettaglio, utile a chi aiuta."""
+    """Explains the most common causes; keeps the detail for the others, useful to whoever helps."""
     if re.search(r"video (is )?(unavailable|private)|private video|not available|been removed", detail, re.I):
-        return "Questo video non esiste, è privato o non è disponibile. Controlla il link."
+        return "This video doesn't exist, is private or isn't available. Check the link."
     if re.search(r"getaddrinfo|name resolution|nodename nor servname|timed out|connection", detail, re.I):
-        return "Non riesco a collegarmi a YouTube. Controlla la connessione e riprova."
-    return f"YouTube non mi lascia scaricare questo video. Riprova più tardi o usa il file originale.\n{detail}"
+        return "Can't connect to YouTube. Check your connection and try again."
+    return f"YouTube won't let this video be downloaded. Try again later or use the original file.\n{detail}"
 
 
 def ytdlp_command(progress=None) -> list[str]:
-    """In sviluppo quello dell'ambiente, nel programma quello scaricato dall'app."""
+    """The one in the environment during development, the one the app downloads otherwise."""
     if not paths.FROZEN and (local := paths.bundled_binary("yt-dlp")):
         return [str(local)]
     try:
         return [str(ytdlp.ensure(progress))]
     except Exception as error:
-        raise IngestError(f"Non riesco a preparare il download da YouTube. Usa il file originale.\n{error}") from error
+        raise IngestError(f"Can't set up the YouTube download. Use the original file.\n{error}") from error
 
 
 def _download(url: str, folder: Path, progress=None) -> tuple[Path, dict]:
@@ -161,7 +161,7 @@ def extract_wav(video: Path, wav: Path) -> None:
         "-ac", "2", "-ar", str(SAMPLE_RATE), "-c:a", "pcm_s16le", str(wav),
     ])
     if result.returncode or not wav.exists():
-        raise IngestError(f"Non riesco a leggere l'audio di {video.name}.")
+        raise IngestError(f"Can't read the audio of {video.name}.")
 
 
 def load(source: str, workdir: Path, progress=None) -> Track:
@@ -175,8 +175,8 @@ def load(source: str, workdir: Path, progress=None) -> Track:
     else:
         video = Path(source).expanduser()
         if not video.is_file():
-            raise IngestError(f"File non trovato: {video}")
-        stat = video.stat()  # due file diversi con lo stesso nome non devono mescolarsi
+            raise IngestError(f"File not found: {video}")
+        stat = video.stat()  # different files with the same name must not get mixed up
         mark = hashlib.sha1(f"{video.resolve()}{stat.st_size}{stat.st_mtime_ns}".encode()).hexdigest()[:8]
         folder = workdir / f"{re.sub(r'\W+', '_', video.stem)[:50]}-{mark}"
         folder.mkdir(parents=True, exist_ok=True)

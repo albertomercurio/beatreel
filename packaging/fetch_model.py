@@ -1,4 +1,4 @@
-"""Scarica il modello ONNX già convertito (vedi export_model.py) dalla release del repo."""
+"""Downloads the converted ONNX model (see export_model.py) from the repo's release."""
 
 import hashlib
 import sys
@@ -13,7 +13,7 @@ if OUT.exists() and hashlib.sha256(OUT.read_bytes()).hexdigest() == SHA256:
     sys.exit(0)
 data = urllib.request.urlopen(URL, timeout=120).read()
 if hashlib.sha256(data).hexdigest() != SHA256:
-    sys.exit("Modello non integro")
+    sys.exit("The model file is corrupted")
 OUT.parent.mkdir(parents=True, exist_ok=True)
 OUT.write_bytes(data)
-print("Modello pronto:", OUT)
+print("Model ready:", OUT)

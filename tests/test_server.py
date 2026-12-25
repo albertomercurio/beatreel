@@ -14,22 +14,22 @@ from beatreel.server import create_app
 @pytest.fixture(scope="module")
 def client(tmp_path_factory):
     patch = pytest.MonkeyPatch()
-    patch.setenv("BEATREEL_DATA", str(tmp_path_factory.mktemp("dati")))
+    patch.setenv("BEATREEL_DATA", str(tmp_path_factory.mktemp("data")))
     patch.setenv("BEATREEL_OUTPUT", str(tmp_path_factory.mktemp("reel")))
-    with TestClient(create_app("chiave"), headers={"X-Beatreel": "chiave"}) as c:
+    with TestClient(create_app("key"), headers={"X-Beatreel": "key"}) as c:
         yield c
     patch.undo()
 
 
 @pytest.fixture(scope="module")
 def project(client, beat, tmp_path_factory):
-    """Video 4:3 con bande nere e un nome difficile, caricato come farebbe l'interfaccia."""
+    """A 4:3 video with black bars and a tricky name, uploaded the way the interface does."""
     video = tmp_path_factory.mktemp("v") / "in.mp4"
     subprocess.run([
         ffmpeg(), "-y", "-loglevel", "error", "-f", "lavfi", "-i", "testsrc2=s=640x400:r=25:d=77",
         "-i", str(beat[1]), "-vf", "pad=640:480:0:40", "-c:v", "libx264", "-preset", "ultrafast", "-shortest", str(video),
     ], check=True)
-    name = 'ARTISTA TYPE BEAT - "Più è" (Prod. XYZ) 140 bpm.mp4'
+    name = 'ARTIST TYPE BEAT - "Café Noël" (Prod. XYZ) 140 bpm.mp4'
     path = client.post("/api/upload", params={"name": name}, content=video.read_bytes()).json()["path"]
     pid = client.post("/api/projects", json={"source": path}).json()["id"]
     for _ in range(600):
@@ -49,13 +49,13 @@ def _duration(path):
 
 
 def test_long_file_names_keep_everything_useful(client):
-    name = "ARTISTA x ALTRO TYPE BEAT - " + "Titolo lunghissimo " * 5 + "(Prod. XYZ) 140 bpm.mp4"
+    name = "ARTIST x OTHER TYPE BEAT - " + "A very long title " * 5 + "(Prod. XYZ) 140 bpm.mp4"
     path = client.post("/api/upload", params={"name": name}, content=b"x").json()["path"]
     assert path.endswith("140 bpm.mp4")
 
 
 def test_other_pages_are_refused(client):
-    assert client.get("/api/settings", headers={"X-Beatreel": "sbagliata"}).status_code == 403
+    assert client.get("/api/settings", headers={"X-Beatreel": "wrong"}).status_code == 403
 
 
 def test_project_reads_everything(project):
@@ -66,17 +66,17 @@ def test_project_reads_everything(project):
 
 def test_black_bars_are_removed(client, project):
     box = client.get(f"/api/projects/{project['id']}/layout").json()["video"]
-    assert box["w"] == 1080 and abs(box["h"] - 675) <= 6  # 640x400, non 640x480
+    assert box["w"] == 1080 and abs(box["h"] - 675) <= 6  # 640x400, not 640x480
 
 
 @pytest.mark.parametrize("layout", ["full", "crop"])
 def test_export(client, project, layout):
-    look = {"layout": layout, "title": "PIÙ È", "subtitle": "Artista type beat", "footer": "@profilo"}
-    body = {"reels": [{"start_bar": 8, "bars": 4, **look}], "caption": "testo #typebeat"}
+    look = {"layout": layout, "title": "CAFÉ NOËL", "subtitle": "Artist type beat", "footer": "@profile"}
+    body = {"reels": [{"start_bar": 8, "bars": 4, **look}], "caption": "text #typebeat"}
     began = time.time()
     job = client.post(f"/api/projects/{project['id']}/exports", json=body).json()
     while job["stage"] == "running":
-        assert time.time() - began < 90, "ffmpeg non finisce"
+        assert time.time() - began < 90, "ffmpeg never ends"
         time.sleep(0.1)
         job = client.get(f"/api/exports/{job['id']}").json()
     assert job["stage"] == "ready", job
@@ -86,7 +86,7 @@ def test_export(client, project, layout):
 
 
 def test_picture_starts_with_the_sound(client, project):
-    """Il taglio cade in punti diversi rispetto ai fotogrammi: il primo non deve mai mancare."""
+    """Cuts fall at different points between frames: the first one must never be missing."""
     reels = [{"start_bar": b, "bars": 1, "layout": "crop"} for b in (0, 3, 5, 10, 17, 22)]
     job = client.post(f"/api/projects/{project['id']}/exports", json={"reels": reels}).json()
     while job["stage"] == "running":
@@ -101,16 +101,16 @@ def test_picture_starts_with_the_sound(client, project):
 
 
 def test_caption_edits_reach_the_file(client, project):
-    body = {"reels": [{"start_bar": 8, "bars": 1}], "caption": "prima"}
+    body = {"reels": [{"start_bar": 8, "bars": 1}], "caption": "before"}
     job = client.post(f"/api/projects/{project['id']}/exports", json=body).json()
-    client.put(f"/api/exports/{job['id']}/caption", json={"caption": "durante è"})
+    client.put(f"/api/exports/{job['id']}/caption", json={"caption": "during é"})
     while job["stage"] == "running":
         time.sleep(0.1)
         job = client.get(f"/api/exports/{job['id']}").json()
-    text = Path(job["folder"]) / "testo per Instagram.txt"
-    assert text.read_text(encoding="utf-8-sig") == "durante è\n"
-    client.put(f"/api/exports/{job['id']}/caption", json={"caption": "dopo"})
-    assert text.read_text(encoding="utf-8-sig") == "dopo\n"
+    text = Path(job["folder"]) / "Instagram caption.txt"
+    assert text.read_text(encoding="utf-8-sig") == "during é\n"
+    client.put(f"/api/exports/{job['id']}/caption", json={"caption": "after"})
+    assert text.read_text(encoding="utf-8-sig") == "after\n"
 
 
 def test_export_past_the_end_is_refused(client, project):
@@ -129,14 +129,14 @@ def test_tempo_can_be_corrected(client, project):
 
 
 def test_settings_are_cleaned_and_kept(client):
-    sent = client.get("/api/settings").json() | {"handle": "https://www.instagram.com/profilo/", "color": "rosso"}
+    sent = client.get("/api/settings").json() | {"handle": "https://www.instagram.com/profile/", "color": "red"}
     client.put("/api/settings", json=sent)
     saved = client.get("/api/settings").json()
-    assert saved["handle"] == "@profilo" and saved["color"] == "#ffffff" and saved["configured"]
+    assert saved["handle"] == "@profile" and saved["color"] == "#ffffff" and saved["configured"]
 
 
 def test_long_titles_stay_inside():
     source = render.Source("x", 1920, 1080)
-    long = render.Style(title="UN TITOLO DAVVERO LUNGHISSIMO CHE NON FINISCE MAI PIÙ", subtitle="a" * 120)
+    long = render.Style(title="A REALLY VERY LONG TITLE THAT NEVER SEEMS TO COME TO AN END", subtitle="a" * 120)
     box = render.overlay(source, long).getchannel("A").point(lambda v: 255 if v > 200 else 0).getbbox()
     assert box[0] >= render.MARGIN - 12 and box[2] <= render.W - render.MARGIN + 12

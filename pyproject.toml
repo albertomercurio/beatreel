@@ -1,7 +1,7 @@
 [project]
 name = "beatreel"
-version = "0.1.1"
-description = "Trova i momenti migliori di un beat e li trasforma in reel verticali"
+version = "0.2.0"
+description = "Finds the best moments of a beat and turns them into vertical reels"
 license = "MIT"
 requires-python = ">=3.12,<3.13"
 dependencies = [
@@ -29,7 +29,7 @@ dev = [
     "pytest",
     "yt-dlp[default,deno]",
 ]
-# solo per convertire il modello e confrontarlo con l'originale
+# only to convert the model and compare it with the original
 model = ["beat-this>=1.1", "onnx", "onnxscript"]
 
 [project.scripts]

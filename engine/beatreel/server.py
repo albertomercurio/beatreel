@@ -1,4 +1,4 @@
-"""API locale usata dall'interfaccia. Ascolta solo su 127.0.0.1 e chiede una chiave."""
+"""Local API used by the interface. Listens on 127.0.0.1 only and requires a key."""
 
 from __future__ import annotations
 
@@ -25,7 +25,7 @@ from pydantic import BaseModel, Field
 
 from . import __version__, analysis, caption, highlights, ingest, paths, render, settings
 
-KEEP_DAYS = 10  # copie di lavoro dei video: dopo si riscaricano
+KEEP_DAYS = 10  # working copies of the videos: after that they are downloaded again
 
 
 @dataclass
@@ -117,38 +117,38 @@ def create_app(key: str | None = None) -> FastAPI:
     app.state.key = key or secrets.token_urlsafe(24)
     projects: dict[str, Project] = {}
     exports: dict[str, Export] = {}
-    one_render = threading.Lock()  # un video alla volta: ffmpeg usa già tutta la CPU
+    one_render = threading.Lock()  # one video at a time: ffmpeg already uses the whole CPU
     workdir = paths.data_dir() / "projects"
     workdir.mkdir(exist_ok=True)
     threading.Thread(target=_clean_old, args=(workdir,), daemon=True).start()
 
     @app.middleware("http")
     async def only_our_window(request: Request, call_next):
-        # senza chiave una pagina web qualsiasi potrebbe comandare il programma
+        # without a key, any web page could control the app
         if request.url.path.startswith("/api/"):
             given = request.headers.get("x-beatreel") or request.query_params.get("k") or ""
             if not secrets.compare_digest(given.encode(), app.state.key.encode()):
-                return JSONResponse({"detail": "Questa pagina funziona solo dentro il programma. Chiudila e apri Beatreel."}, status_code=403)
+                return JSONResponse({"detail": "This page only works inside the app. Close it and open Beatreel."}, status_code=403)
         return await call_next(request)
 
     def get(project_id: str) -> Project:
         if project_id not in projects:
-            raise HTTPException(404, "Progetto non trovato")
+            raise HTTPException(404, "Project not found")
         return projects[project_id]
 
     def ready(project_id: str) -> Project:
         project = get(project_id)
         if project.result is None or project.stage != "ready":
-            raise HTTPException(409, "Analisi non ancora pronta")
+            raise HTTPException(409, "The analysis is not ready yet")
         return project
 
     def window(project: Project, start_bar: int, bars: int) -> highlights.Highlight:
         g = project.result.grid
         if start_bar + bars > g.n_bars:
-            raise HTTPException(422, "Il momento scelto supera la fine del pezzo")
+            raise HTTPException(422, "The chosen moment goes past the end of the track")
         return highlights.Highlight(start_bar, bars, g.time(start_bar), g.time(start_bar + bars), 0, {})
 
-    # --- progetti ---
+    # --- projects ---
 
     def process(project: Project, source: str) -> None:
         def step(stage):
@@ -167,7 +167,7 @@ def create_app(key: str | None = None) -> FastAPI:
             return
         except Exception as error:
             traceback.print_exc()
-            project.stage, project.error = "error", f"Errore imprevisto: {error}"
+            project.stage, project.error = "error", f"Unexpected error: {error}"
             return
         try:
             target = Path(project.track.wav).with_name("proxy.mp4")
@@ -238,13 +238,13 @@ def create_app(key: str | None = None) -> FastAPI:
         except ValueError as error:
             raise HTTPException(422, str(error)) from error
 
-    # --- anteprima ---
+    # --- preview ---
 
     @app.get("/api/projects/{project_id}/media")
     def media(project_id: str):
         project = ready(project_id)
         if not project.proxy:
-            raise HTTPException(409, "Anteprima in preparazione")
+            raise HTTPException(409, "The preview is not ready yet")
         return FileResponse(project.proxy, media_type="video/mp4")
 
     @app.get("/api/projects/{project_id}/overlay.png")
@@ -267,11 +267,11 @@ def create_app(key: str | None = None) -> FastAPI:
         levels = render.wave_levels(project.track.wav, h.start, h.end - h.start, 30)
         return {"fps": 30, "start": h.start, "end": h.end, "levels": np.round(levels, 2).tolist()}
 
-    # --- esportazione ---
+    # --- export ---
 
     def write_caption(job: Export) -> None:
-        file = Path(job.folder) / "testo per Instagram.txt"
-        # utf-8-sig: senza, il Blocco note dei Windows meno recenti sbaglia accenti ed emoji
+        file = Path(job.folder) / "Instagram caption.txt"
+        # utf-8-sig: without it, Notepad on older Windows gets accents and emoji wrong
         file.write_text(job.caption.strip() + "\n", encoding="utf-8-sig")
 
     def run_export(job: Export, project: Project, body: ExportRequest) -> None:
@@ -282,7 +282,7 @@ def create_app(key: str | None = None) -> FastAPI:
             for number, reel in enumerate(body.reels, 1):
                 h = window(project, reel.start_bar, reel.bars)
                 clock = f"{int(h.start // 60)}.{int(h.start % 60):02d}"
-                target = _free_path(folder / f"{_safe_name(project.track.name)} - reel da {clock}.mp4")
+                target = _free_path(folder / f"{_safe_name(project.track.name)} - reel from {clock}.mp4")
 
                 def progress(value, before=number - 1):
                     job.progress = round((before + value) / job.total, 3)
@@ -311,12 +311,12 @@ def create_app(key: str | None = None) -> FastAPI:
     @app.get("/api/exports/{job_id}")
     def export_state(job_id: str):
         if job_id not in exports:
-            raise HTTPException(404, "Esportazione non trovata")
+            raise HTTPException(404, "Export not found")
         return asdict(exports[job_id])
 
     @app.put("/api/exports/{job_id}/caption")
     def change_caption(job_id: str, body: Caption):
-        """Il testo si può ritoccare anche mentre i video si stanno creando."""
+        """The text can be edited even while the videos are being created."""
         export_state(job_id)
         job = exports[job_id]
         job.caption = body.caption
@@ -326,12 +326,12 @@ def create_app(key: str | None = None) -> FastAPI:
 
     @app.post("/api/open")
     def open_folder(body: OpenRequest):
-        """Mostra nel sistema un file o una cartella, ma solo tra quelli esportati."""
+        """Shows a file or folder in the system's file manager, exported ones only."""
         path, root = Path(body.path).resolve(), Path(settings.load().output).resolve()
         if path == root:
             root.mkdir(parents=True, exist_ok=True)
         if not path.exists() or not (path == root or root in path.parents):
-            raise HTTPException(404, "Cartella non trovata")
+            raise HTTPException(404, "Folder not found")
         if os.name == "nt":
             subprocess.Popen(["explorer", str(path)] if path.is_dir() else f'explorer /select,"{path}"')
         elif sys.platform == "darwin":
@@ -340,7 +340,7 @@ def create_app(key: str | None = None) -> FastAPI:
             subprocess.Popen(["xdg-open", str(path if path.is_dir() else path.parent)])
         return {"ok": True}
 
-    # --- preferenze ---
+    # --- settings ---
 
     @app.get("/api/settings")
     def read_settings():

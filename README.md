@@ -2,57 +2,57 @@
 
 # Beatreel
 
-Trasforma il video di un beat in reel verticali per Instagram. Incolli il link di YouTube (o scegli il file originale), il programma ascolta il pezzo e propone i 5 momenti migliori, sempre tagliati a tempo. Esporti i reel già pronti, senza watermark e senza limiti.
+Turns the video of a beat into vertical reels for Instagram. Paste a YouTube link (or choose the original file): the app listens to the track and suggests the 5 best moments, always cut on the beat. Export ready-to-post reels with no watermark and no limits.
 
-**[Scarica per Windows](https://github.com/albertomercurio/beatreel/releases/latest/download/BeatreelSetup.exe)** · **[Scarica per Mac](https://github.com/albertomercurio/beatreel/releases/latest/download/Beatreel-Mac.dmg)** (solo chip Apple, da M1 in poi)
+**[Download for Windows](https://github.com/albertomercurio/beatreel/releases/latest/download/BeatreelSetup.exe)** · **[Download for Mac](https://github.com/albertomercurio/beatreel/releases/latest/download/Beatreel-Mac.dmg)** (Apple chips only, M1 or later)
 
-## Installazione
+## Installation
 
-Non serve installare altro: è tutto dentro il programma.
+There is nothing else to install: everything is inside the app.
 
-### Windows 10 e 11
+### Windows 10 and 11
 
-1. Scarica `BeatreelSetup.exe` e aprilo.
-2. Windows può mostrare **"PC protetto da Windows"**. Succede perché il programma non ha una firma digitale, che è a pagamento. Clicca **Ulteriori informazioni** e poi **Esegui comunque**.
-3. Alla fine trovi l'icona di Beatreel sul desktop.
+1. Download `BeatreelSetup.exe` and open it.
+2. Windows may show **"Windows protected your PC"**. This happens because the app has no digital signature, which costs money. Click **More info**, then **Run anyway**.
+3. When it finishes, the Beatreel icon is on your desktop.
 
-Per aggiornarlo scarica il nuovo `BeatreelSetup.exe` e aprilo: le impostazioni restano.
+To update, download the new `BeatreelSetup.exe` and open it. Your settings are kept.
 
 ### Mac
 
-1. Apri `Beatreel-Mac.dmg` e trascina Beatreel nella cartella Applicazioni.
-2. Apri Beatreel. Il Mac dirà che non può verificarlo: clicca **Fine**.
-3. Vai in **Impostazioni di Sistema → Privacy e sicurezza**, scorri in basso e clicca **Apri comunque**. Serve solo la prima volta.
+1. Open `Beatreel-Mac.dmg` and drag Beatreel to the Applications folder.
+2. Open Beatreel. The Mac will say it can't verify it: click **Done**.
+3. Go to **System Settings → Privacy & Security**, scroll down and click **Open Anyway**. You only need to do this once.
 
-## Come si usa
+## How to use it
 
-1. La prima volta scrivi il tuo profilo Instagram e il nome da producer. Finiscono sui video e nel testo del post.
-2. Incolla il link del video, oppure trascina il file nella finestra. Il file originale dà una qualità migliore.
-3. Dopo pochi secondi vedi i momenti consigliati. Cliccane uno per ascoltarlo.
-4. Se vuoi, sistema il reel:
-   - le frecce lo spostano di una barra alla volta, oppure trascina la zona colorata sulla forma d'onda;
-   - puoi scegliere 4, 8, 12 o 16 barre;
-   - **Video intero** mostra tutta l'immagine su uno sfondo sfocato, **Pieno schermo** la ritaglia in verticale;
-   - titolo, sottotitolo e firma si possono cambiare.
-5. **Esporta i 2 migliori** crea subito due reel. **Esporta questo reel** crea solo quello scelto.
+1. The first time, enter your Instagram profile and producer name. They go on the videos and in the caption.
+2. Paste the video link, or drag the file into the window. The original file gives better quality.
+3. After a few seconds you see the suggested moments. Click one to play it.
+4. Adjust the reel if you like:
+   - the arrows move it one bar at a time, or you can drag the colored area on the waveform;
+   - choose 4, 8, 12 or 16 bars;
+   - **Whole video** shows the full picture on a blurred background, **Full screen** crops it to vertical;
+   - title, subtitle and signature can be edited.
+5. **Export the best 2** creates two reels right away. **Export this reel** creates only the selected one.
 
-I reel vanno nella cartella **Beatreel** dentro **Video** (su Mac **Filmati**), insieme a un file con il testo da incollare su Instagram.
+Reels are saved in the **Beatreel** folder inside **Videos** (**Movies** on Mac), along with a text file containing the caption to paste on Instagram.
 
-## Se qualcosa non va
+## If something goes wrong
 
-- **YouTube non scarica il video.** YouTube cambia spesso e Beatreel aggiorna da solo la parte che scarica. Riprova più tardi, oppure usa il file originale.
-- **I tagli non sono a tempo.** Clicca sul valore BPM in alto e correggilo.
-- **La prima volta è più lento.** Con il primo link scarica un componente di circa 20-40 MB.
+- **YouTube won't download the video.** YouTube changes often, and Beatreel updates its downloader by itself. Try again later, or use the original file.
+- **The cuts are off the beat.** Click the BPM value at the top and correct it.
+- **The first time is slower.** With the first link, the app downloads a 20-40 MB component.
 
-Usa Beatreel con video tuoi o che hai il permesso di usare.
+Use Beatreel with videos that are yours or that you have permission to use.
 
-## Come sceglie i momenti
+## How it picks the moments
 
-Una piccola rete neurale ([beat-this](https://github.com/CPJKU/beat_this)) trova le battute. Da lì in poi è tutto calcolo: per ogni gruppo di barre misura energia, bassi, ripetizioni, cambi di sezione e drop, dà un punteggio e scarta i momenti troppo simili tra loro. Tutto avviene sul tuo computer. Si collega a internet solo per scaricare il video da YouTube e per aggiornare yt-dlp.
+A small neural network ([beat-this](https://github.com/CPJKU/beat_this)) finds the beats. Everything after that is calculated: for each group of bars it measures energy, bass, repetition, section changes and drops, gives a score, and discards moments that are too similar to each other. It all happens on your computer. The app only goes online to download the video from YouTube and to update yt-dlp.
 
-## Per chi sviluppa
+## Development
 
-Motore in Python (`engine/`), interfaccia in React (`ui/`), finestra con pywebview. Servono [uv](https://docs.astral.sh/uv/) e Node 22.
+Python engine (`engine/`), React interface (`ui/`), window made with pywebview. You need [uv](https://docs.astral.sh/uv/) and Node 22.
 
 ```bash
 uv sync --group build
@@ -61,6 +61,6 @@ npm --prefix ui ci && npm --prefix ui run build
 uv run python -m beatreel.main
 ```
 
-`uv run pytest` esegue i test. Un tag `v*` costruisce, prova e pubblica gli installer.
+`uv run pytest` runs the tests. A `v*` tag builds, checks and publishes the installers.
 
-Licenza [MIT](LICENSE). Componenti di terze parti: [LICENZE-TERZE-PARTI.md](LICENZE-TERZE-PARTI.md).
+[MIT](LICENSE) license. Third-party components: [THIRD-PARTY-LICENSES.md](THIRD-PARTY-LICENSES.md).

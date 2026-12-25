@@ -1,7 +1,7 @@
-"""Battute e "uno" con il modello beat-this, eseguito da ONNX Runtime.
+"""Beats and downbeats from the beat-this model, run by ONNX Runtime.
 
-Riproduce in numpy il percorso di beat_this.inference.Audio2Beats: spettrogramma,
-finestre da 30 secondi, picchi. tests/test_beats.py lo confronta con l'originale.
+Reproduces the beat_this.inference.Audio2Beats pipeline in numpy: spectrogram,
+30-second windows, peaks. tests/test_beats.py compares it with the original.
 """
 
 from __future__ import annotations
@@ -47,7 +47,7 @@ def _frames(spect: np.ndarray, progress=None) -> tuple[np.ndarray, np.ndarray]:
     if size > CHUNK - 2 * BORDER:
         starts[-1] = size - (CHUNK - BORDER)
     beat, downbeat = np.full(size, -1000.0, np.float32), np.full(size, -1000.0, np.float32)
-    # dall'ultima alla prima: dove si sovrappongono vince la finestra precedente
+    # last to first: where windows overlap, the earlier one wins
     for done, start in enumerate(starts[::-1], 1):
         chunk = np.zeros((1, CHUNK, spect.shape[1]), np.float32)
         a, b = max(start, 0), min(start + CHUNK, size)
@@ -65,13 +65,13 @@ def _peaks(logits: np.ndarray) -> np.ndarray:
     peaks = np.flatnonzero((logits == maximum_filter1d(logits, 7, mode="constant", cval=-1000)) & (logits > 0))
     if not len(peaks):
         return np.empty(0)
-    # picchi adiacenti: ne resta uno, al centro
+    # adjacent peaks: keep one, in the middle
     groups = np.split(peaks, np.flatnonzero(np.diff(peaks) > 1) + 1)
     return np.array([g.mean() for g in groups]) / FPS
 
 
 def detect(y: np.ndarray, sr: int, progress=None) -> tuple[np.ndarray, np.ndarray]:
-    """Audio mono -> (secondi delle battute, secondi degli "uno")."""
+    """Mono audio -> (beat times, downbeat times), in seconds."""
     beat_logits, down_logits = _frames(log_mel(y, sr), progress)
     beats, downs = _peaks(beat_logits), _peaks(down_logits)
     if len(beats) and len(downs):

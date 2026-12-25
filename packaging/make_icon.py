@@ -1,4 +1,4 @@
-"""Disegna l'icona: una forma d'onda con il pezzo scelto in evidenza."""
+"""Draws the icon: a waveform with the chosen part highlighted."""
 
 from pathlib import Path
 
@@ -16,5 +16,5 @@ for i, h in enumerate(heights):
 image = image.resize((S, S), Image.LANCZOS)
 here = Path(__file__).parent
 image.save(here / "icon.png")
-# Windows: niente margine, l'icona è già piccola
+# Windows: no margin, the icon is small enough already
 image.crop((76, 76, S - 76, S - 76)).save(here / "icon.ico", sizes=[(n, n) for n in (16, 24, 32, 48, 64, 128, 256)])

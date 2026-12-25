@@ -37,8 +37,8 @@ export function Editor({ project, settings, gear, onNew, onProject, onLayout }: 
   const [bars, setBars] = useState(8)
   const [picks, setPicks] = useState<Pick[]>([])
   const [selected, setSelected] = useState(0)
-  const [moved, setMoved] = useState<Record<number, number>>({}) // momenti spostati a mano
-  const [frames, setFrames] = useState<Record<number, Frame>>({}) // formato scelto per ogni reel
+  const [moved, setMoved] = useState<Record<number, number>>({}) // moments moved by hand
+  const [frames, setFrames] = useState<Record<number, Frame>>({}) // format chosen for each reel
   const [baseFrame] = useState<Frame>({ layout: settings.layout, shift: 0.5 })
   const [texts, setTexts] = useState(() => {
     const { title, subtitle, footer } = project.texts
@@ -62,7 +62,7 @@ export function Editor({ project, settings, gear, onNew, onProject, onLayout }: 
     return () => { active = false }
   }, [project.id, bars, grid.bpm])
 
-  // se cambia la firma nelle impostazioni, si aggiornano i testi collegati
+  // when the signature changes in the settings, update the texts that use it
   useEffect(() => {
     setTexts((t) => ({ ...t, footer: project.texts.footer }))
     setCaption(project.texts.caption)
@@ -108,7 +108,7 @@ export function Editor({ project, settings, gear, onNew, onProject, onLayout }: 
     try {
       onProject(await send<Project>('PUT', `/projects/${project.id}/tempo`, { bpm: Number(tempo.replace(',', '.')) }))
       setTempoOpen(false)
-    } catch { setError('Scrivi un BPM tra 50 e 220.') }
+    } catch { setError('Enter a BPM between 50 and 220.') }
   }
 
   return (
@@ -126,16 +126,16 @@ export function Editor({ project, settings, gear, onNew, onProject, onLayout }: 
             </PopoverTrigger>
             <PopoverContent className="w-64" align="start">
               <form onSubmit={saveTempo} className="grid gap-2">
-                <Label htmlFor="bpm">Correggi il tempo</Label>
-                <div className="flex gap-2"><Input id="bpm" inputMode="decimal" value={tempo} onChange={(e) => setTempo(e.target.value)} /><Button type="submit">Applica</Button></div>
+                <Label htmlFor="bpm">Correct the tempo</Label>
+                <div className="flex gap-2"><Input id="bpm" inputMode="decimal" value={tempo} onChange={(e) => setTempo(e.target.value)} /><Button type="submit">Apply</Button></div>
                 <p className="text-sm text-muted-foreground">
-                  {grid.declared_ok ? 'Le barre si ricalcolano su questo valore.' : `Nel video c'è scritto ${grid.declared_bpm} BPM, ma l'audio va a ${Math.round(grid.bpm)}.`}
+                  {grid.declared_ok ? 'The bars are recalculated from this value.' : `The video says ${grid.declared_bpm} BPM, but the audio runs at ${Math.round(grid.bpm)}.`}
                 </p>
               </form>
             </PopoverContent>
           </Popover>
         </div>
-        <Button variant="outline" onClick={() => { setPlaying(false); onNew() }}><Plus />Nuovo video</Button>
+        <Button variant="outline" onClick={() => { setPlaying(false); onNew() }}><Plus />New video</Button>
         {gear}
       </header>
 
@@ -143,11 +143,11 @@ export function Editor({ project, settings, gear, onNew, onProject, onLayout }: 
         <div className="@container flex min-h-0 min-w-0 flex-col overflow-x-hidden overflow-y-auto px-1 pb-5">
           <Waveform project={project} start={start} bars={bars} position={position} starts={picks.map((_, i) => startOf(i))} selected={selected} onStart={move} onPick={setSelected} />
 
-          <ol className="mt-4 divide-y border-y" aria-label="Momenti consigliati">
+          <ol className="mt-4 divide-y border-y" aria-label="Suggested moments">
             {picks.map((pick, i) => {
               const active = i === selected
               const from = time(startOf(i))
-              const why = startOf(i) === pick.start_bar ? pick.reasons.join(', ') : 'Scelto da te'
+              const why = startOf(i) === pick.start_bar ? pick.reasons.join(', ') : 'Your pick'
               return (
                 <li key={pick.start_bar} className={cn('flex items-center gap-3 px-2 transition-colors', active ? 'bg-primary/8' : 'hover:bg-muted/60')}>
                   <button type="button" onClick={() => choose(i)} aria-current={active} className="flex h-12 min-w-0 flex-1 items-center gap-3 text-left focus-visible:ring-3 focus-visible:ring-ring/50 focus-visible:outline-none">
@@ -157,8 +157,8 @@ export function Editor({ project, settings, gear, onNew, onProject, onLayout }: 
                   </button>
                   {active && (
                     <span className="flex items-center">
-                      <Button variant="ghost" size="icon" aria-label="Sposta indietro di una barra" onClick={() => move(start - 1)}><ChevronLeft /></Button>
-                      <Button variant="ghost" size="icon" aria-label="Sposta avanti di una barra" onClick={() => move(start + 1)}><ChevronRight /></Button>
+                      <Button variant="ghost" size="icon" aria-label="Move back one bar" onClick={() => move(start - 1)}><ChevronLeft /></Button>
+                      <Button variant="ghost" size="icon" aria-label="Move forward one bar" onClick={() => move(start + 1)}><ChevronRight /></Button>
                     </span>
                   )}
                   <span className="w-24 text-right text-sm text-muted-foreground tabular-nums">{clock(from)} – {clock(from + bars * grid.bar)}</span>
@@ -168,29 +168,29 @@ export function Editor({ project, settings, gear, onNew, onProject, onLayout }: 
           </ol>
 
           <div className="mt-5 grid gap-x-6 gap-y-4 @lg:grid-cols-2">
-            <div className="grid content-start gap-1.5"><span className="text-sm font-medium">Durata in barre</span>
-              <Segmented label="Durata in barre" value={bars} onChange={setBars} options={[[4, '4'], [8, '8'], [12, '12'], [16, '16']]} />
+            <div className="grid content-start gap-1.5"><span className="text-sm font-medium">Length in bars</span>
+              <Segmented label="Length in bars" value={bars} onChange={setBars} options={[[4, '4'], [8, '8'], [12, '12'], [16, '16']]} />
             </div>
             {project.has_video && (
-              <div className="grid content-start gap-1.5"><span className="text-sm font-medium">Formato del reel {selected + 1}</span>
-                <Segmented<Layout> label="Formato" value={frame.layout} onChange={(layout) => { reframe({ layout }); onLayout(layout) }} options={[['full', 'Video intero'], ['crop', 'Pieno schermo']]} />
+              <div className="grid content-start gap-1.5"><span className="text-sm font-medium">Format of reel {selected + 1}</span>
+                <Segmented<Layout> label="Format" value={frame.layout} onChange={(layout) => { reframe({ layout }); onLayout(layout) }} options={[['full', 'Whole video'], ['crop', 'Full screen']]} />
                 {frame.layout === 'crop' && (
-                  <label className="mt-2 flex items-center gap-3 text-sm text-muted-foreground">Inquadratura
-                    <Slider aria-label="Inquadratura, da sinistra a destra" min={0} max={100} step={1} value={[frame.shift * 100]} onValueChange={([v]) => reframe({ shift: v / 100 })} />
+                  <label className="mt-2 flex items-center gap-3 text-sm text-muted-foreground">Framing
+                    <Slider aria-label="Framing, from left to right" min={0} max={100} step={1} value={[frame.shift * 100]} onValueChange={([v]) => reframe({ shift: v / 100 })} />
                   </label>
                 )}
               </div>
             )}
-            <div className="grid gap-1.5"><Label htmlFor="title">Titolo</Label><Input maxLength={80} className="h-9 bg-card" {...text('title')} /></div>
-            <div className="grid gap-1.5"><Label htmlFor="subtitle">Sottotitolo</Label><Input maxLength={120} className="h-9 bg-card" {...text('subtitle')} /></div>
-            <div className="grid gap-1.5"><Label htmlFor="footer">Firma</Label><Input maxLength={120} className="h-9 bg-card" {...text('footer')} /></div>
-            <Label className="flex h-9 items-center gap-3 self-end"><Switch checked={texts.wave} onCheckedChange={(wave) => setTexts({ ...texts, wave })} />Onda animata</Label>
+            <div className="grid gap-1.5"><Label htmlFor="title">Title</Label><Input maxLength={80} className="h-9 bg-card" {...text('title')} /></div>
+            <div className="grid gap-1.5"><Label htmlFor="subtitle">Subtitle</Label><Input maxLength={120} className="h-9 bg-card" {...text('subtitle')} /></div>
+            <div className="grid gap-1.5"><Label htmlFor="footer">Signature</Label><Input maxLength={120} className="h-9 bg-card" {...text('footer')} /></div>
+            <Label className="flex h-9 items-center gap-3 self-end"><Switch checked={texts.wave} onCheckedChange={(wave) => setTexts({ ...texts, wave })} />Animated wave</Label>
           </div>
           {error && <p role="alert" className="mt-4 text-sm text-destructive">{error}</p>}
         </div>
 
-        {/* larghezza ricavata dall'altezza libera: finestra meno testata, piede e margini */}
-        <aside className="w-[min(38vw,calc((100dvh-10rem)*9/16))]" aria-label="Anteprima del reel">
+        {/* width derived from the free height: window minus header, footer and margins */}
+        <aside className="w-[min(38vw,calc((100dvh-10rem)*9/16))]" aria-label="Reel preview">
           <div>
             {ready && <Preview project={project} look={look} color={settings.color} start={start} bars={bars} playing={playing} onPlaying={setPlaying} onPosition={setPosition} />}
           </div>
@@ -198,8 +198,8 @@ export function Editor({ project, settings, gear, onNew, onProject, onLayout }: 
       </main>
 
       <footer className="flex h-16 shrink-0 items-center justify-end gap-2 border-t bg-card px-6">
-        {picks.length > 1 && <Button variant="outline" size="lg" className="px-4" onClick={() => run([0, 1])}>Esporta i 2 migliori</Button>}
-        <Button size="lg" className="px-4" disabled={!ready} onClick={() => run([selected])}>Esporta questo reel</Button>
+        {picks.length > 1 && <Button variant="outline" size="lg" className="px-4" onClick={() => run([0, 1])}>Export the best 2</Button>}
+        <Button size="lg" className="px-4" disabled={!ready} onClick={() => run([selected])}>Export this reel</Button>
       </footer>
       <ExportDialog job={job} caption={caption} onCaption={setCaption} onClose={() => setJob(null)} onJob={setJob} />
     </>

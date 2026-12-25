@@ -28,7 +28,7 @@ export type Settings = {
   color: string; layout: Layout; output: string; configured: boolean
 }
 
-// La chiave arriva nell'indirizzo all'avvio: la si toglie subito dalla vista.
+// The key comes in the address at launch: take it out of sight right away.
 const params = new URLSearchParams(location.search)
 const key = params.get('k') ?? sessionStorage.getItem('k') ?? ''
 sessionStorage.setItem('k', key)
@@ -47,7 +47,7 @@ async function read<T>(reply: Response): Promise<T> {
   const data = await reply.json().catch(() => null)
   if (reply.ok) return data as T
   const detail = data?.detail
-  throw new Error(typeof detail === 'string' ? detail : 'Qualcosa non ha funzionato. Riprova.')
+  throw new Error(typeof detail === 'string' ? detail : 'Something went wrong. Try again.')
 }
 
 const headers = { 'X-Beatreel': key, 'Content-Type': 'application/json' }
@@ -61,8 +61,8 @@ export function upload(file: File, onProgress: (value: number) => void) {
     const request = new XMLHttpRequest()
     request.open('POST', url('/upload', { name: file.name }))
     request.upload.onprogress = (e) => e.lengthComputable && onProgress(e.loaded / e.total)
-    request.onload = () => (request.status === 200 ? resolve(JSON.parse(request.responseText).path) : reject(new Error('Non riesco a leggere il file.')))
-    request.onerror = () => reject(new Error('Non riesco a leggere il file.'))
+    request.onload = () => (request.status === 200 ? resolve(JSON.parse(request.responseText).path) : reject(new Error("Can't read the file.")))
+    request.onerror = () => reject(new Error("Can't read the file."))
     request.send(file)
   })
 }

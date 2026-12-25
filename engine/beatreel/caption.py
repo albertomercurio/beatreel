@@ -1,4 +1,4 @@
-"""Scritte sul video e testo del post, ricavati dai metadati e dalle preferenze."""
+"""Text on the video and post caption, built from metadata and preferences."""
 
 from __future__ import annotations
 
@@ -7,7 +7,7 @@ import re
 from .ingest import Track
 from .settings import Settings
 
-MAX_HASHTAGS = 5  # pochi e pertinenti: Instagram scoraggia gli elenchi lunghi
+MAX_HASHTAGS = 5  # few and relevant: Instagram discourages long lists
 
 
 def subtitle(track: Track) -> str:
@@ -36,6 +36,6 @@ def post_text(track: Track, settings: Settings, bpm: float) -> str:
     facts = " · ".join(p for p in (f"{bpm:g} BPM", track.key or "", f"Prod. {producer}" if producer else "") if p)
     blocks = [f"{head}\n{facts}"]
     if settings.link:
-        blocks.append(f"Beat completo e licenze: {settings.link}")
+        blocks.append(f"Full beat and licenses: {settings.link}")
     blocks.append(" ".join(hashtags(track, settings)))
     return "\n\n".join(b for b in blocks if b)

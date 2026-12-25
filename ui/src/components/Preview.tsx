@@ -10,7 +10,7 @@ type Props = {
 const W = 1080, H = 1920
 const place = (box: Box) => ({ left: `${(box.x / W) * 100}%`, top: `${(box.y / H) * 100}%`, width: `${(box.w / W) * 100}%`, height: `${(box.h / H) * 100}%` })
 
-/** Il reel com'è davvero: scritte e onda arrivano dallo stesso codice che crea il video finale. */
+/** The reel as it really is: text and wave come from the same code that creates the final video. */
 export function Preview({ project, look, color, start, bars, playing, onPlaying, onPosition }: Props) {
   const video = useRef<HTMLVideoElement>(null)
   const backdrop = useRef<HTMLCanvasElement>(null)
@@ -106,7 +106,7 @@ export function Preview({ project, look, color, start, bars, playing, onPlaying,
       {look.wave && boxes.wave && <canvas ref={strip} width={640} height={110} className="pointer-events-none absolute" style={place(boxes.wave)} aria-hidden />}
       {project.proxy ? (
         <button
-          type="button" aria-label={playing ? 'Pausa' : 'Ascolta il reel'} onClick={() => onPlaying(!playing)}
+          type="button" aria-label={playing ? 'Pause' : 'Play the reel'} onClick={() => onPlaying(!playing)}
           className="group absolute inset-0 grid place-items-center focus-visible:ring-3 focus-visible:ring-ring focus-visible:outline-none focus-visible:ring-inset"
         >
           <span className={`grid size-14 place-items-center rounded-full bg-black/55 transition-opacity ${playing ? 'opacity-0 group-hover:opacity-100 group-focus-visible:opacity-100' : ''}`}>
@@ -115,7 +115,7 @@ export function Preview({ project, look, color, start, bars, playing, onPlaying,
         </button>
       ) : (
         <p className="absolute inset-x-4 top-1/2 flex -translate-y-1/2 items-center justify-center gap-2 text-sm">
-          {project.proxy_error ? 'Anteprima non disponibile. Puoi esportare lo stesso.' : <><LoaderCircle className="size-4 animate-spin" /> Preparo l'anteprima</>}
+          {project.proxy_error ? 'Preview not available. You can still export.' : <><LoaderCircle className="size-4 animate-spin" /> Preparing the preview</>}
         </p>
       )}
     </div>

@@ -9,8 +9,7 @@ node_modules/
 *.ckpt
 *.onnx
 .DS_Store
-prova-ascolto*.html
-esito/
-prova.mp4
+listening-test*.html
+report/
 .claude/
 engine/beatreel/ui/

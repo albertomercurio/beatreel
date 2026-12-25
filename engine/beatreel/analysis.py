@@ -1,4 +1,4 @@
-"""Il flusso completo di analisi, con memoria su disco delle parti lente."""
+"""The full analysis flow, caching the slow parts on disk."""
 
 from __future__ import annotations
 
@@ -19,7 +19,7 @@ class Analysis:
 
     @property
     def end_bar(self) -> int:
-        """Prima barra dopo la fine della musica (il silenzio in coda non conta)."""
+        """First bar after the music ends (trailing silence does not count)."""
         return highlights.music_end(self.features.loudness)
 
     def pick(self, bars: int = 8, count: int = 5) -> list[highlights.Highlight]:

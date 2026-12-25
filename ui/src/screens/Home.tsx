@@ -35,7 +35,7 @@ export function Home({ gear, error, onStart }: Props) {
     e.preventDefault()
     const value = link.trim()
     if (!/^(https?:\/\/)?(www\.|m\.|music\.)?(youtube\.com|youtu\.be)\/\S+/i.test(value)) {
-      setProblem(value ? 'Questo non sembra un link di YouTube.' : 'Incolla prima il link di un video.')
+      setProblem(value ? "This doesn't look like a YouTube link." : 'Paste a video link first.')
       return
     }
     onStart(/^https?:/i.test(value) ? value : `https://${value}`)
@@ -50,19 +50,19 @@ export function Home({ gear, error, onStart }: Props) {
       </header>
       <main className="grid flex-1 place-items-center px-6 pb-20">
         <div className="w-full max-w-xl">
-          <h1 className="wide text-5xl leading-[1.02] text-balance">Quale beat diventa un reel?</h1>
+          <h1 className="wide text-5xl leading-[1.02] text-balance">Which beat becomes a reel?</h1>
           <form onSubmit={submit} className="mt-8 flex gap-2" noValidate>
             <div className="relative flex-1">
               <Link2 className="pointer-events-none absolute top-1/2 left-3.5 size-4.5 -translate-y-1/2 text-muted-foreground" aria-hidden />
               <Input
-                autoFocus value={link} placeholder="Incolla il link di YouTube" aria-label="Link di YouTube"
-                aria-invalid={!!problem} aria-describedby="problema" className="h-12 bg-card pl-10 text-base md:text-base"
+                autoFocus value={link} placeholder="Paste a YouTube link" aria-label="YouTube link"
+                aria-invalid={!!problem} aria-describedby="problem" className="h-12 bg-card pl-10 text-base md:text-base"
                 onChange={(e) => { setLink(e.target.value); setProblem('') }}
               />
             </div>
-            <Button type="submit" className="h-12 px-5 text-base">Trova i momenti</Button>
+            <Button type="submit" className="h-12 px-5 text-base">Find the moments</Button>
           </form>
-          <p id="problema" role="alert" className="mt-3 min-h-6 text-sm whitespace-pre-line text-destructive">{shown}</p>
+          <p id="problem" role="alert" className="mt-3 min-h-6 text-sm whitespace-pre-line text-destructive">{shown}</p>
           <button
             type="button" onClick={() => picker.current?.click()}
             className={cn(
@@ -72,8 +72,8 @@ export function Home({ gear, error, onStart }: Props) {
           >
             <FileVideo className="size-6 shrink-0 text-muted-foreground" aria-hidden />
             <span>
-              <span className="block font-medium">{dragging ? 'Lascialo qui' : 'Oppure usa il video originale'}</span>
-              <span className="block text-sm text-muted-foreground">Trascinalo nella finestra o clicca per sceglierlo. La qualità è migliore di YouTube.</span>
+              <span className="block font-medium">{dragging ? 'Drop it here' : 'Or use the original video'}</span>
+              <span className="block text-sm text-muted-foreground">Drag it into the window or click to choose it. The quality is better than YouTube.</span>
             </span>
           </button>
           <input

@@ -1,7 +1,7 @@
-"""Converte beat-this (PyTorch) in ONNX, così il programma non deve includere PyTorch.
+"""Converts beat-this (PyTorch) to ONNX, so the app doesn't have to ship PyTorch.
 
 uv run --group model python packaging/export_model.py
-Pesi e codice originali: https://github.com/CPJKU/beat_this (licenza MIT).
+Original weights and code: https://github.com/CPJKU/beat_this (MIT license).
 """
 
 import hashlib

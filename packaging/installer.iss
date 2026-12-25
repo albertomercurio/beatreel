@@ -8,7 +8,7 @@ AppVersion={#Version}
 AppPublisher=Beatreel
 AppSupportURL=https://github.com/albertomercurio/beatreel
 DefaultDirName={autopf}\Beatreel
-; si installa solo per l'utente: nessuna password di amministratore
+; installs for the current user only: no administrator password
 PrivilegesRequired=lowest
 DisableProgramGroupPage=yes
 DisableDirPage=yes
@@ -27,10 +27,10 @@ LZMAUseSeparateProcess=yes
 CloseApplications=yes
 
 [Languages]
-Name: "it"; MessagesFile: "compiler:Languages\Italian.isl"
+Name: "en"; MessagesFile: "compiler:Default.isl"
 
 [InstallDelete]
-; un aggiornamento non deve lasciare in giro pezzi della versione precedente
+; an update must not leave parts of the previous version around
 Type: filesandordirs; Name: "{app}\_internal"
 
 [Files]
@@ -42,8 +42,8 @@ Name: "{autoprograms}\Beatreel"; Filename: "{app}\Beatreel.exe"
 Name: "{autodesktop}\Beatreel"; Filename: "{app}\Beatreel.exe"
 
 [Run]
-Filename: "{tmp}\MicrosoftEdgeWebview2Setup.exe"; Parameters: "/silent /install"; StatusMsg: "Installo un componente di Windows..."; Check: NeedsWebView
-Filename: "{app}\Beatreel.exe"; Description: "Apri Beatreel"; Flags: nowait postinstall skipifsilent
+Filename: "{tmp}\MicrosoftEdgeWebview2Setup.exe"; Parameters: "/silent /install"; StatusMsg: "Installing a Windows component..."; Check: NeedsWebView
+Filename: "{app}\Beatreel.exe"; Description: "Open Beatreel"; Flags: nowait postinstall skipifsilent
 
 [UninstallDelete]
 Type: filesandordirs; Name: "{localappdata}\Beatreel"
@@ -51,7 +51,7 @@ Type: filesandordirs; Name: "{localappdata}\Beatreel"
 [Code]
 const Client = 'Microsoft\EdgeUpdate\Clients\{F3017226-FE2A-4295-8BDF-00C3A9A7E4C5}';
 
-{ La finestra del programma usa WebView2: c'è su Windows 11 e su quasi tutti i Windows 10. }
+{ The app window uses WebView2: it comes with Windows 11 and almost every Windows 10. }
 function NeedsWebView: Boolean;
 var Found: String;
 begin

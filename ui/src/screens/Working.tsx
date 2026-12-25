@@ -3,11 +3,11 @@ import { Progress } from '@/components/ui/progress'
 import type { Project } from '@/lib/api'
 
 const TEXT: Record<string, [string, string]> = {
-  queued: ['Un attimo', 'Preparo il lavoro.'],
-  upload: ['Carico il video', 'Resta tutto sul tuo computer.'],
-  download: ['Scarico il video', 'Dipende dalla connessione, di solito meno di un minuto.'],
-  audio: ['Leggo l\'audio', 'Lo separo dal video.'],
-  beats: ['Ascolto il beat', 'Cerco il tempo, le barre e i momenti forti.'],
+  queued: ['One moment', 'Getting things ready.'],
+  upload: ['Loading the video', 'Everything stays on your computer.'],
+  download: ['Downloading the video', 'It depends on your connection, usually less than a minute.'],
+  audio: ['Reading the audio', 'Separating it from the video.'],
+  beats: ['Listening to the beat', 'Looking for the tempo, the bars and the strongest moments.'],
 }
 
 export function Working({ project, uploading, onCancel }: { project: Project | null; uploading: number | null; onCancel: () => void }) {
@@ -27,7 +27,7 @@ export function Working({ project, uploading, onCancel }: { project: Project | n
             <Progress value={value * 100} className="h-1.5" aria-label={title} />
           )}
         </div>
-        <Button variant="ghost" className="mt-8 -ml-2.5" onClick={onCancel}>Annulla</Button>
+        <Button variant="ghost" className="mt-8 -ml-2.5" onClick={onCancel}>Cancel</Button>
       </div>
     </main>
   )

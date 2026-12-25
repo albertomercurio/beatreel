@@ -13,7 +13,7 @@ export default function App() {
   const [project, setProject] = useState<Project | null>(null)
   const [uploading, setUploading] = useState<number | null>(null)
   const [error, setError] = useState('')
-  const current = useRef('') // un progetto abbandonato non deve tornare a galla
+  const current = useRef('') // an abandoned project must not come back
 
   useEffect(() => {
     get<Settings>('/settings').then((s) => {
@@ -28,11 +28,11 @@ export default function App() {
     if (state.stage === 'error') {
       current.current = ''
       setProject(null)
-      setError(state.error ?? 'Analisi non riuscita.')
+      setError(state.error ?? 'The analysis failed.')
     } else setProject(state)
   }, [])
 
-  // la prova automatica apre la finestra su un pezzo già analizzato
+  // the automatic check opens the window on a track already analyzed
   useEffect(() => {
     if (!opened) return
     current.current = opened
@@ -79,13 +79,13 @@ export default function App() {
     if (project?.stage === 'ready') await refresh(project.id)
   }
 
-  // il prossimo video parte dall'ultimo formato usato
+  // the next video starts from the last format used
   const rememberLayout = (layout: Layout) => {
     if (settings) send<Settings>('PUT', '/settings', { ...settings, layout }).then(setSettings).catch(() => {})
   }
 
   const gear = (
-    <Button variant="ghost" size="icon-lg" aria-label="Impostazioni" onClick={() => setSettingsOpen(true)}>
+    <Button variant="ghost" size="icon-lg" aria-label="Settings" onClick={() => setSettingsOpen(true)}>
       <Settings2 />
     </Button>
   )

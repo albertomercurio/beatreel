@@ -1,4 +1,4 @@
-"""Scrive un beat sintetico con un video di prova, per collaudare il programma senza musica vera."""
+"""Writes a synthetic beat with a test video, to check the app without real music."""
 
 import subprocess
 import sys

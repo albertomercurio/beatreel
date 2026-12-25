@@ -5,7 +5,7 @@ from beatreel.main import window_shape
 
 @pytest.mark.parametrize("width, height, maximized", [
     (1920, 1080, False),
-    (1280, 720, True),  # portatile comune: 1920x1080 ingrandito al 150%
+    (1280, 720, True),  # common laptop: 1920x1080 at 150% scaling
     (1366, 768, True),
     (1470, 956, False),  # MacBook Air
 ])

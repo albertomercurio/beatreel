@@ -47,12 +47,12 @@ def test_opening_is_always_offered(analyzed):
 
 
 def test_too_long_is_explained(analyzed):
-    with pytest.raises(ValueError, match="durata più corta"):
+    with pytest.raises(ValueError, match="shorter length"):
         analyzed.pick(bars=400)
 
 
 def test_best_two_are_not_the_same_music(analyzed):
-    """Il beat ha due drop identici: non devono uscire entrambi come prime scelte."""
+    """The beat has two identical drops: they must not both come out as top choices."""
     first, second = analyzed.pick()[:2]
     _, _, similarity = score_windows(analyzed.grid, analyzed.features, 8)
     assert similarity[DROPS[0], DROPS[1]] > 0.9

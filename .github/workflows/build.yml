@@ -1,4 +1,4 @@
-name: Test e programma
+name: Test and build
 on:
   push:
     branches: [main]
@@ -34,89 +34,89 @@ jobs:
           cache-dependency-path: ui/package-lock.json
       - run: uv sync --frozen --group build
       - run: uv run --no-sync python packaging/fetch_model.py
-      - name: Interfaccia
+      - name: Interface
         working-directory: ui
         run: npm ci --no-audit --no-fund && npm run build
       - name: Test
         run: uv run --no-sync pytest -q
-      - name: Programma
+      - name: App
         run: |
           uv run --no-sync pyinstaller packaging/beatreel.spec --noconfirm --log-level WARN
-          uv run --no-sync python packaging/make_test_beat.py "LUNA TYPE BEAT - Marea.mp4"
-          mkdir -p esito
+          uv run --no-sync python packaging/make_test_beat.py "LUNA TYPE BEAT - Tide.mp4"
+          mkdir -p report
           echo "BEATREEL_VERSION=$(uv run --no-sync python -c 'import beatreel; print(beatreel.__version__)')" >> "$GITHUB_ENV"
 
-      - name: Installer Windows
+      - name: Windows installer
         if: runner.os == 'Windows'
         shell: pwsh
         run: |
           $dll = 'msvcp140.dll', 'vcruntime140.dll', 'vcruntime140_1.dll'
-          foreach ($d in $dll) { if (-not (Get-ChildItem dist/Beatreel/_internal -Recurse -Filter $d)) { throw "manca $d" } }
+          foreach ($d in $dll) { if (-not (Get-ChildItem dist/Beatreel/_internal -Recurse -Filter $d)) { throw "missing $d" } }
           Invoke-WebRequest 'https://go.microsoft.com/fwlink/p/?LinkId=2124703' -OutFile build/MicrosoftEdgeWebview2Setup.exe
           $sign = Get-AuthenticodeSignature build/MicrosoftEdgeWebview2Setup.exe
-          if ($sign.Status -ne 'Valid' -or $sign.SignerCertificate.Subject -notmatch 'O=Microsoft Corporation') { throw 'WebView2 non firmato da Microsoft' }
+          if ($sign.Status -ne 'Valid' -or $sign.SignerCertificate.Subject -notmatch 'O=Microsoft Corporation') { throw 'WebView2 is not signed by Microsoft' }
           $iscc = "${env:ProgramFiles(x86)}\Inno Setup 6\ISCC.exe"
           if (-not (Test-Path $iscc)) { choco install innosetup -y --no-progress | Out-Null }
           & $iscc /Q packaging\installer.iss
           if ($LASTEXITCODE) { exit 1 }
           Get-Item dist/BeatreelSetup.exe | Select-Object Name, Length
 
-      - name: Installa e usa il programma (Windows)
+      - name: Install and use the app (Windows)
         if: runner.os == 'Windows'
         shell: pwsh
         run: |
-          $setup = Start-Process dist/BeatreelSetup.exe '/VERYSILENT /SUPPRESSMSGBOXES /LOG=esito\installazione.txt' -Wait -PassThru
-          if ($setup.ExitCode) { throw "installazione: $($setup.ExitCode)" }
+          $setup = Start-Process dist/BeatreelSetup.exe '/VERYSILENT /SUPPRESSMSGBOXES /LOG=report\install.txt' -Wait -PassThru
+          if ($setup.ExitCode) { throw "setup: $($setup.ExitCode)" }
           $app = "$env:LOCALAPPDATA\Programs\Beatreel\Beatreel.exe"
-          if (-not (Test-Path "$([Environment]::GetFolderPath('Desktop'))\Beatreel.lnk")) { throw 'manca l''icona sul desktop' }
-          $beat = (Resolve-Path 'LUNA TYPE BEAT - Marea.mp4').Path
-          # solo le cartelle di Windows: Python, ffmpeg e Node della macchina non devono servire
+          if (-not (Test-Path "$([Environment]::GetFolderPath('Desktop'))\Beatreel.lnk")) { throw 'the desktop icon is missing' }
+          $beat = (Resolve-Path 'LUNA TYPE BEAT - Tide.mp4').Path
+          # Windows folders only: the machine's Python, ffmpeg and Node must not be needed
           $env:PATH = "$env:SystemRoot\System32;$env:SystemRoot"
-          function Prova($nome) {
-            $p = Start-Process $app "--$nome `"$beat`" `"$PWD\esito\$nome.json`"" -PassThru
-            if ($nome -eq 'uitest') {
+          function Check($name) {
+            $p = Start-Process $app "--$name `"$beat`" `"$PWD\report\$name.json`"" -PassThru
+            if ($name -eq 'uitest') {
               Add-Type -AssemblyName System.Windows.Forms, System.Drawing
               $b = [System.Windows.Forms.Screen]::PrimaryScreen.Bounds
               for ($i = 1; $i -le 60 -and -not $p.HasExited; $i++) {
                 $img = New-Object System.Drawing.Bitmap $b.Width, $b.Height
                 [System.Drawing.Graphics]::FromImage($img).CopyFromScreen(0, 0, 0, 0, $img.Size)
-                $img.Save("$PWD/esito/finestra-$('{0:d2}' -f $i).png")
+                $img.Save("$PWD/report/window-$('{0:d2}' -f $i).png")
                 Start-Sleep 2
               }
             }
-            if (-not $p.WaitForExit(240000)) { $p.Kill(); Write-Output "$nome non finisce" }
-            Get-Content "esito/$nome.json"
+            if (-not $p.WaitForExit(240000)) { $p.Kill(); Write-Output "$name never ends" }
+            Get-Content "report/$name.json"
           }
-          Prova 'selftest'
-          Prova 'uitest'
+          Check 'selftest'
+          Check 'uitest'
           Get-Content "$env:LOCALAPPDATA/Beatreel/beatreel.log" -ErrorAction SilentlyContinue
-          foreach ($n in 'selftest', 'uitest') { if (-not (Get-Content "esito/$n.json" -Raw | ConvertFrom-Json).ok) { exit 1 } }
+          foreach ($n in 'selftest', 'uitest') { if (-not (Get-Content "report/$n.json" -Raw | ConvertFrom-Json).ok) { exit 1 } }
 
-      - name: Immagine disco e prova (Mac)
+      - name: Disk image and check (Mac)
         if: runner.os == 'macOS'
         run: |
           codesign --verify --deep --strict dist/Beatreel.app
           mkdir stage && cp -R dist/Beatreel.app stage/ && ln -s /Applications stage/Applications
           hdiutil create -quiet -volname Beatreel -srcfolder stage -format ULFO dist/Beatreel-Mac.dmg
-          hdiutil attach -quiet -nobrowse -mountpoint "$PWD/disco" dist/Beatreel-Mac.dmg
-          mkdir installata && cp -R disco/Beatreel.app installata/ && hdiutil detach -quiet disco
+          hdiutil attach -quiet -nobrowse -mountpoint "$PWD/disk" dist/Beatreel-Mac.dmg
+          mkdir installed && cp -R disk/Beatreel.app installed/ && hdiutil detach -quiet disk
           ls -la dist/*.dmg
-          # senza i certificati del server di GitHub, che sugli altri Mac non ci sono
-          for prova in selftest uitest; do
-            env -i HOME="$HOME" PATH=/usr/bin:/bin TMPDIR="$TMPDIR" SSL_CERT_FILE=/nessuno SSL_CERT_DIR=/nessuno installata/Beatreel.app/Contents/MacOS/Beatreel \
-              --$prova "$PWD/LUNA TYPE BEAT - Marea.mp4" "$PWD/esito/$prova.json" || true
-            cat esito/$prova.json
+          # without the certificates of GitHub's server, which other Macs don't have
+          for check in selftest uitest; do
+            env -i HOME="$HOME" PATH=/usr/bin:/bin TMPDIR="$TMPDIR" SSL_CERT_FILE=/nowhere SSL_CERT_DIR=/nowhere installed/Beatreel.app/Contents/MacOS/Beatreel \
+              --$check "$PWD/LUNA TYPE BEAT - Tide.mp4" "$PWD/report/$check.json" || true
+            cat report/$check.json
           done
-          grep -q '"ok": true' esito/selftest.json && grep -q '"ok": true' esito/uitest.json
+          grep -q '"ok": true' report/selftest.json && grep -q '"ok": true' report/uitest.json
 
       - uses: actions/upload-artifact@v4
         if: always()
         with:
-          name: esito-${{ runner.os }}
-          path: esito
+          name: report-${{ runner.os }}
+          path: report
       - uses: actions/upload-artifact@v4
         with:
-          name: programma-${{ runner.os }}
+          name: app-${{ runner.os }}
           path: |
             dist/BeatreelSetup.exe
             dist/Beatreel-Mac.dmg
@@ -134,9 +134,9 @@ jobs:
     steps:
       - uses: actions/download-artifact@v4
         with:
-          pattern: programma-*
+          pattern: app-*
           merge-multiple: true
       - run: |
           gh release create "$GITHUB_REF_NAME" BeatreelSetup.exe Beatreel-Mac.dmg --repo "$GITHUB_REPOSITORY" --latest \
             --title "Beatreel ${GITHUB_REF_NAME#v}" \
-            --notes "**Windows:** scarica \`BeatreelSetup.exe\`. **Mac con chip Apple:** scarica \`Beatreel-Mac.dmg\`. Le istruzioni per la prima apertura sono nella [pagina del progetto](https://github.com/$GITHUB_REPOSITORY#installazione)."
+            --notes "**Windows:** download \`BeatreelSetup.exe\`. **Mac with an Apple chip:** download \`Beatreel-Mac.dmg\`. Instructions for the first launch are on the [project page](https://github.com/$GITHUB_REPOSITORY#installation)."

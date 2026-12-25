@@ -1,4 +1,4 @@
-"""Avvio del programma: server locale in un thread, finestra nel thread principale."""
+"""App startup: local server in a thread, window in the main thread."""
 
 from __future__ import annotations
 
@@ -21,7 +21,7 @@ i{display:block;width:120px;height:4px;margin:18px auto 0;border-radius:4px;back
 
 
 def _screen(webview) -> tuple[float, float]:
-    """Schermo principale in punti, cioè già diviso per l'ingrandimento scelto nel sistema."""
+    """Main screen in points, meaning already divided by the system's display scaling."""
     if os.name == "nt":
         import ctypes
 
@@ -32,7 +32,7 @@ def _screen(webview) -> tuple[float, float]:
 
 
 def window_shape(width: float, height: float) -> dict:
-    """Se lo schermo è piccolo o molto ingrandito si apre a tutto schermo: i pulsanti in basso devono vedersi."""
+    """On a small or heavily scaled screen the window opens maximized: the buttons at the bottom must be visible."""
     return {
         "width": int(min(1180, max(900, width - 40))),
         "height": int(min(820, max(640, height - 90))),
@@ -58,7 +58,7 @@ def _start_server():
 
 
 def main() -> int:
-    if sys.stdout is None or sys.stderr is None:  # programma con finestra: nessuna console
+    if sys.stdout is None or sys.stderr is None:  # windowed app: there is no console
         log = (paths.data_dir() / "beatreel.log").open("w", encoding="utf-8", buffering=1)
         sys.stdout, sys.stderr = sys.stdout or log, sys.stderr or log
     test = sys.argv[1] if len(sys.argv) == 4 else ""
@@ -72,13 +72,13 @@ def main() -> int:
         url, key = _start_server()
         return selftest.in_window(webview, selftest.Api(url, key), sys.argv[2], Path(sys.argv[3]), _screen(webview), window_shape)
 
-    def load(window):  # la finestra appare subito, il motore si carica dietro
+    def load(window):  # the window shows up at once, the engine loads behind it
         try:
             url, key = _start_server()
             window.load_url(f"{url}/?k={key}")
         except Exception as error:
             traceback.print_exc()
-            window.load_html(f"<p style='font:16px system-ui;padding:40px'>Beatreel non è riuscito a partire.<br>{error}</p>")
+            window.load_html(f"<p style='font:16px system-ui;padding:40px'>Beatreel couldn't start.<br>{error}</p>")
 
     webview.settings["OPEN_EXTERNAL_LINKS_IN_BROWSER"] = True
     window = webview.create_window("Beatreel", html=SPLASH, **window_shape(*_screen(webview)))

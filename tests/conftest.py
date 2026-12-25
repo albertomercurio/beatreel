@@ -1,4 +1,4 @@
-"""Un beat sintetico di cui conosciamo tempo, "uno" e drop. Nessuna musica vera nel repo."""
+"""A synthetic beat with known tempo, downbeats and drops. No real music in the repo."""
 
 import numpy as np
 import pytest
@@ -6,9 +6,9 @@ import soundfile as sf
 
 SR = 44100
 BPM = 140
-OFFSET = 0.37  # silenzio prima della prima barra
+OFFSET = 0.37  # silence before the first bar
 BAR = 4 * 60 / BPM
-#            intro  drop A  pausa  drop A  variazione  finale
+#            intro  drop A  break  drop A  variation  ending
 SECTIONS = [("intro", 8), ("full", 8), ("break", 8), ("full", 8), ("other", 8), ("intro", 4)]
 DROPS = (8, 24)
 

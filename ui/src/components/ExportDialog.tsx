@@ -27,7 +27,7 @@ export function ExportDialog({ job, caption, onCaption, onClose, onJob }: Props)
   }, [id, caption])
 
   const copy = async () => {
-    const area = document.getElementById('testo') as HTMLTextAreaElement
+    const area = document.getElementById('caption') as HTMLTextAreaElement
     try { await navigator.clipboard.writeText(caption) } catch { area.select(); document.execCommand('copy') }
     setCopied(true)
     setTimeout(() => setCopied(false), 1800)
@@ -39,13 +39,13 @@ export function ExportDialog({ job, caption, onCaption, onClose, onJob }: Props)
       <DialogContent className="grid-cols-[minmax(0,1fr)] sm:max-w-lg" showCloseButton={!running} onInteractOutside={(e) => running && e.preventDefault()}>
         <DialogHeader>
           <DialogTitle className="text-xl">
-            {running ? (many ? `Creo il reel ${Math.min(job.done + 1, job.total)} di ${job.total}` : 'Creo il reel') : job?.stage === 'error' ? 'Il reel non è riuscito' : many ? 'Reel pronti' : 'Reel pronto'}
+            {running ? (many ? `Creating reel ${Math.min(job.done + 1, job.total)} of ${job.total}` : 'Creating the reel') : job?.stage === 'error' ? 'The reel failed' : many ? 'Reels ready' : 'Reel ready'}
           </DialogTitle>
           <DialogDescription>
-            {running ? 'Intanto puoi sistemare il testo del post.' : job?.stage === 'error' ? job.error : many ? 'Mandali sul telefono, caricali su Instagram e incolla il testo.' : 'Mandalo sul telefono, caricalo su Instagram e incolla il testo.'}
+            {running ? 'Meanwhile, you can edit the caption.' : job?.stage === 'error' ? job.error : many ? 'Send them to your phone, upload them to Instagram and paste the caption.' : 'Send it to your phone, upload it to Instagram and paste the caption.'}
           </DialogDescription>
         </DialogHeader>
-        {running && <Progress value={job.progress * 100} className="h-1.5" aria-label="Avanzamento" />}
+        {running && <Progress value={job.progress * 100} className="h-1.5" aria-label="Progress" />}
         {job?.stage === 'ready' && (
           <ul className="divide-y rounded-lg border">
             {job.files.map((file) => (
@@ -58,16 +58,16 @@ export function ExportDialog({ job, caption, onCaption, onClose, onJob }: Props)
         )}
         {job?.stage !== 'error' && (
           <div className="grid gap-1.5">
-            <Label htmlFor="testo">Testo del post</Label>
-            <Textarea id="testo" rows={7} value={caption} onChange={(e) => onCaption(e.target.value)} className="resize-none" />
+            <Label htmlFor="caption">Caption</Label>
+            <Textarea id="caption" rows={7} value={caption} onChange={(e) => onCaption(e.target.value)} className="resize-none" />
           </div>
         )}
         {error && <p role="alert" className="text-sm text-destructive">{error}</p>}
         {job?.stage === 'ready' && (
           <div className="flex justify-end gap-2">
-            <Button size="lg" variant="outline" onClick={copy}>{copied ? <Check /> : <Copy />}{copied ? 'Copiato' : 'Copia il testo'}</Button>
+            <Button size="lg" variant="outline" onClick={copy}>{copied ? <Check /> : <Copy />}{copied ? 'Copied' : 'Copy caption'}</Button>
             <Button size="lg" onClick={() => send('POST', '/open', { path: job.files.length === 1 ? job.files[0] : job.folder }).catch((e) => setError(message(e)))}>
-              <FolderOpen />Apri la cartella
+              <FolderOpen />Open folder
             </Button>
           </div>
         )}

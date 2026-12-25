@@ -1,4 +1,4 @@
-"""Il modello alleggerito deve dare le stesse battute dell'originale PyTorch."""
+"""The lightweight model must give the same beats as the original PyTorch one."""
 
 import numpy as np
 import pytest

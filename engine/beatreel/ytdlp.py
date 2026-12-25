@@ -1,7 +1,7 @@
-"""yt-dlp ufficiale, scaricato e aggiornato dall'app.
+"""Official yt-dlp, downloaded and updated by the app.
 
-YouTube cambia spesso e yt-dlp con lui: tenerlo fuori dal programma permette di
-aggiornarlo da solo, senza reinstallare tutto.
+YouTube changes often and yt-dlp follows: keeping it outside the app lets it be
+updated on its own, without reinstalling everything.
 """
 
 from __future__ import annotations
@@ -25,10 +25,10 @@ CHECK_EVERY = 24 * 3600
 
 
 def _tls() -> ssl.SSLContext:
-    """Certificati del sistema più quelli inclusi nel programma.
+    """System certificates plus the ones shipped with the app.
 
-    Sul Mac il Python impacchettato non trova quelli di sistema; su Windows invece servono,
-    perché alcuni antivirus aggiungono lì il proprio.
+    On Mac the bundled Python can't find the system ones; on Windows they are needed,
+    because some antivirus programs add their own there.
     """
     context = ssl.create_default_context()
     context.load_verify_locations(certifi.where())
@@ -41,7 +41,7 @@ def _get(url: str, timeout: int = 30):
 
 
 def _latest_tag() -> str:
-    with _get(f"{RELEASES}/latest", 10) as reply:  # reindirizza a .../tag/<versione>
+    with _get(f"{RELEASES}/latest", 10) as reply:  # redirects to .../tag/<version>
         return reply.geturl().rstrip("/").rsplit("/", 1)[-1]
 
 
@@ -60,13 +60,13 @@ def _install(tag: str, target: Path, progress=None) -> None:
                 progress(done / total)
     if digest.hexdigest() != sums.get(ASSET):
         partial.unlink()
-        raise RuntimeError("yt-dlp scaricato non integro, riprova.")
+        raise RuntimeError("The yt-dlp download is corrupted, try again.")
     partial.chmod(0o755)
     os.replace(partial, target)
 
 
 def ensure(progress=None) -> Path:
-    """Percorso di un yt-dlp funzionante. Senza rete usa quello già presente."""
+    """Path of a working yt-dlp. Without a connection it uses the one already there."""
     folder = paths.data_dir() / "bin"
     folder.mkdir(exist_ok=True)
     target, state_file = folder / ("yt-dlp.exe" if os.name == "nt" else "yt-dlp"), folder / "yt-dlp.json"

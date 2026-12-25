@@ -1,4 +1,4 @@
-"""Dove stanno le cose, sia in sviluppo sia nel programma installato."""
+"""Where things live, both in development and in the installed app."""
 
 from __future__ import annotations
 
@@ -24,7 +24,7 @@ def default_output_dir() -> Path:
 
 
 def bundled_binary(name: str) -> Path | None:
-    """Un eseguibile accanto a Python (sviluppo) o dentro il programma installato."""
+    """An executable next to Python (development) or inside the installed app."""
     if os.name == "nt":
         name += ".exe"
     base = Path(getattr(sys, "_MEIPASS", "")) / "bin" if FROZEN else Path(sys.executable).parent

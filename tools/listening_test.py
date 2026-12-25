@@ -1,6 +1,6 @@
-"""Crea una pagina unica, apribile offline, per ascoltare e votare i candidati.
+"""Creates a single page that works offline, to listen to the candidates and vote on them.
 
-uv run python tools/prova_ascolto.py prova-ascolto.html <link o file> [altri...]
+uv run python tools/listening_test.py listening-test.html <link or file> [more...]
 """
 
 import base64
@@ -38,7 +38,7 @@ def main() -> None:
     out, sources = Path(sys.argv[1]), sys.argv[2:]
     with ThreadPoolExecutor(3) as pool:
         tracks = list(pool.map(prepare, sources))
-    template = Path(__file__).with_name("prova_ascolto.html").read_text(encoding="utf-8")
+    template = Path(__file__).with_name("listening_test.html").read_text(encoding="utf-8")
     data = json.dumps(tracks, ensure_ascii=False).replace("</", "<\\/")
     out.write_text(template.replace("/*DATA*/[]", data), encoding="utf-8")
     print(out, round(out.stat().st_size / 1e6, 1), "MB")

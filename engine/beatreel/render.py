@@ -1,8 +1,8 @@
-"""Dal momento scelto al reel verticale 1080x1920.
+"""From the chosen moment to a vertical 1080x1920 reel.
 
-Le scritte sono un PNG trasparente (Pillow), l'onda è disegnata fotogramma per
-fotogramma e passata a ffmpeg, che compone tutto in un solo passaggio.
-L'anteprima nell'interfaccia usa le stesse funzioni, così coincide con il video.
+The text is a transparent PNG (Pillow), the wave is drawn frame by frame and piped
+to ffmpeg, which composes everything in a single pass. The preview in the interface
+uses the same functions, so it matches the final video.
 """
 
 from __future__ import annotations
@@ -24,17 +24,17 @@ from .highlights import Highlight
 from .ingest import ffmpeg, run
 
 W, H = 1080, 1920
-LEAD = 0.010  # si taglia un soffio prima dell'"uno", per non mangiare l'attacco della cassa
+LEAD = 0.010  # cut just before the downbeat, so the attack of the kick is not lost
 MARGIN = 84
-# Instagram copre la fascia alta e quella bassa: lì non si scrive niente
+# Instagram covers the top and bottom of the screen: no text goes there
 SAFE_TOP, SAFE_BOTTOM = 230, 1500
 WAVE_W, WAVE_H, BANDS = 640, 110, 17
 
 
 @dataclass(frozen=True)
 class Style:
-    layout: str = "full"  # "full": video intero su sfondo sfocato, "crop": pieno schermo tagliato
-    shift: float = 0.5  # solo per "crop": 0 = sinistra, 1 = destra
+    layout: str = "full"  # "full": whole video on a blurred background, "crop": full screen, cropped
+    shift: float = 0.5  # "crop" only: 0 = left, 1 = right
     title: str = ""
     subtitle: str = ""
     footer: str = ""
@@ -42,7 +42,7 @@ class Style:
     color: str = "#ffffff"
 
 
-# --- sorgente ---------------------------------------------------------------
+# --- source -----------------------------------------------------------------
 
 
 @dataclass(frozen=True)
@@ -51,7 +51,7 @@ class Source:
     width: int = 0
     height: int = 0
     fps: float = 30.0
-    crop: tuple[int, int, int, int] | None = None  # w, h, x, y senza bande nere
+    crop: tuple[int, int, int, int] | None = None  # w, h, x, y without black bars
 
     @property
     def has_video(self) -> bool:
@@ -75,7 +75,7 @@ def probe(path: str) -> Source:
         fps /= 2
     fps = fps if fps >= 10 else 30.0
 
-    # bande nere incorporate nel video: si guardano solo i fotogrammi chiave
+    # black bars baked into the video: only key frames are checked
     found = re.findall(r"crop=(\d+):(\d+):(\d+):(\d+)", run([
         ffmpeg(), "-hide_banner", "-skip_frame", "nokey", "-i", path, "-an",
         "-vf", "cropdetect=limit=20:round=2:reset=0", "-f", "null", "-",
@@ -88,7 +88,7 @@ def probe(path: str) -> Source:
     return Source(path, width, height, fps, crop)
 
 
-# --- disposizione e scritte -------------------------------------------------
+# --- layout and text --------------------------------------------------------
 
 
 def _font(size: int, weight: int, width: int = 100) -> ImageFont.FreeTypeFont:
@@ -98,7 +98,7 @@ def _font(size: int, weight: int, width: int = 100) -> ImageFont.FreeTypeFont:
 
 
 def _fit(text: str, size: int, smallest: int, weight: int, width: int) -> tuple[list[str], ImageFont.FreeTypeFont]:
-    """Rimpicciolisce finché sta in una riga; se non basta, va a capo su due."""
+    """Shrinks until it fits on one line; if that's not enough, wraps to two."""
     room = W - 2 * MARGIN
     for px in range(size, smallest - 1, -4):
         font = _font(px, weight, width)
@@ -118,7 +118,7 @@ def _fit(text: str, size: int, smallest: int, weight: int, width: int) -> tuple[
 
 
 def layout(source: Source, style: Style) -> dict:
-    """Posizioni in pixel, condivise da video finale e anteprima."""
+    """Positions in pixels, shared by the final video and the preview."""
     title, title_font = _fit(style.title, 132, 72, 820, 78) if style.title else ([], None)
     sub, sub_font = _fit(style.subtitle, 46, 34, 520, 100) if style.subtitle else ([], None)
     title_step = int(title_font.size * 0.98) if title_font else 0
@@ -133,10 +133,10 @@ def layout(source: Source, style: Style) -> dict:
         vw, vh = int(w * scale) // 2 * 2, int(h * scale) // 2 * 2
         video = {"x": (W - vw) // 2, "y": (H - vh) // 2, "w": vw, "h": vh}
 
-    if video and video["h"] <= 1000:  # c'è posto sopra e sotto il video
+    if video and video["h"] <= 1000:  # there is room above and below the video
         text_y = max(SAFE_TOP, video["y"] - 64 - text_height)
         wave_y = video["y"] + video["h"] + 56
-    else:  # scritte sopra le immagini, in basso
+    else:  # text over the picture, near the bottom
         block = text_height + 40 + (wave_height + 34 if wave_height else 0) + 44
         text_y = SAFE_BOTTOM - block
         wave_y = text_y + text_height + 40
@@ -163,7 +163,7 @@ def overlay(source: Source, style: Style) -> Image.Image:
         draw.text((W / 2, place["footer_y"] + 22), lines[0], font=font, fill="#ffffff", anchor="mm")
 
     base = Image.new("RGBA", (W, H))
-    if place["over_video"]:  # sfuma in basso perché il testo si legga su qualsiasi immagine
+    if place["over_video"]:  # fade the bottom so the text is readable on any picture
         top = place["title"][2] - 260
         ramp = np.clip((np.arange(H) - top) / 420, 0, 1) ** 1.4 * 175
         alpha = np.repeat(ramp[:, None], W, axis=1).astype(np.uint8)
@@ -173,11 +173,11 @@ def overlay(source: Source, style: Style) -> Image.Image:
     return Image.alpha_composite(Image.alpha_composite(base, shadow), text)
 
 
-# --- onda -------------------------------------------------------------------
+# --- wave -------------------------------------------------------------------
 
 
 def wave_levels(wav: str | Path, start: float, length: float, fps: float) -> np.ndarray:
-    """(fotogrammi, barre) in 0..1. I bassi stanno al centro, gli acuti ai lati."""
+    """(frames, columns) in 0..1. Low frequencies in the middle, high ones at the sides."""
     with sf.SoundFile(str(wav)) as file:
         sr = file.samplerate
         pad = 4096
@@ -201,13 +201,13 @@ def wave_levels(wav: str | Path, start: float, length: float, fps: float) -> np.
     db = 20 * np.log10(raw + 1e-4)
     top = np.percentile(db, 97, axis=0)
     level = np.clip((db - (top - 30)) / 30, 0, 1) ** 1.6
-    for i in range(1, count):  # salita immediata, discesa morbida
+    for i in range(1, count):  # instant rise, soft fall
         level[i] = np.maximum(level[i], level[i - 1] - 3.2 / fps)
     return np.concatenate([level[:, :0:-1], level], axis=1)
 
 
 def _wave_frame(levels: np.ndarray, color: tuple[int, int, int]) -> bytes:
-    scale = 2  # disegnata al doppio e ridotta: bordi puliti
+    scale = 2  # drawn at twice the size and scaled down: clean edges
     image = Image.new("L", (WAVE_W * scale, WAVE_H * scale))
     draw = ImageDraw.Draw(image)
     step = WAVE_W * scale / len(levels)
@@ -221,24 +221,24 @@ def _wave_frame(levels: np.ndarray, color: tuple[int, int, int]) -> bytes:
     return frame.tobytes()
 
 
-# --- video finale -----------------------------------------------------------
+# --- final video ------------------------------------------------------------
 
 
 def _filters(source: Source, style: Style, place: dict) -> str:
     if not source.has_video:
         return "[0:v]null[v0];"
     clean = "crop={}:{}:{}:{},".format(*source.crop) if source.crop else ""
-    # start_time: se il taglio cade tra due fotogrammi il primo mancherebbe (lampo nero nel loop)
-    # tpad: se le immagini finiscono un attimo prima della musica, resta l'ultima
+    # start_time: when the cut falls between two frames the first would be missing (black flash in the loop)
+    # tpad: if the picture ends just before the music, the last frame stays
     head = f"[0:v]{clean}fps={source.fps:g}:start_time=0,tpad=stop_mode=clone:stop_duration=1,setsar=1"
     if style.layout == "crop":
-        # prima si ritaglia, poi si ingrandisce solo quello che resta
+        # crop first, then scale up only what is left
         w, h = source.size
         cw, ch = min(w, h * W / H), min(h, w * H / W)
         x, y = (w - cw) * min(1.0, max(0.0, style.shift)), (h - ch) / 2
         return f"{head},crop={int(cw)}:{int(ch)}:{int(x)}:{int(y)},scale={W}:{H}:flags=lanczos[v0];"
     box = place["video"]
-    # lo sfondo si sfoca in piccolo: stesso risultato, molto più veloce
+    # the background is blurred at a small size: same result, much faster
     return (
         f"{head},split[a][b];"
         f"[a]scale=270:480:force_original_aspect_ratio=increase,crop=270:480,gblur=sigma=14,"
@@ -258,7 +258,7 @@ def render(source: Source, wav: str | Path, h: Highlight, style: Style, out: Pat
     out.parent.mkdir(parents=True, exist_ok=True)
 
     with tempfile.TemporaryDirectory() as tmp:
-        picture, log_path = Path(tmp) / "scritte.png", Path(tmp) / "log.txt"
+        picture, log_path = Path(tmp) / "text.png", Path(tmp) / "log.txt"
         overlay(source, style).save(picture)
         video_input = (
             ["-ss", f"{start:.4f}", "-t", f"{length + 0.2:.4f}", "-i", source.path] if source.has_video
@@ -268,7 +268,7 @@ def render(source: Source, wav: str | Path, h: Highlight, style: Style, out: Pat
         cmd = [
             ffmpeg(), "-y", "-hide_banner", "-loglevel", "error", *video_input,
             "-ss", f"{start:.4f}", "-t", f"{length:.4f}", "-i", str(wav),
-            "-i", str(picture),  # un solo fotogramma: overlay lo ripete. Con -loop ffmpeg a volte non finisce
+            "-i", str(picture),  # a single frame: overlay repeats it. With -loop, ffmpeg sometimes never ends
             "-f", "rawvideo", "-pix_fmt", "rgba", "-s", size, "-framerate", f"{fps:g}", "-i", "pipe:0",
             "-filter_complex",
             _filters(source, style, place)
@@ -291,16 +291,16 @@ def render(source: Source, wav: str | Path, h: Highlight, style: Style, out: Pat
                         progress(i / frames)
                 process.stdin.close()
             except OSError:
-                pass  # ffmpeg si è fermato: il motivo è nel log
+                pass  # ffmpeg stopped: the reason is in the log
             code = process.wait()
         if code:
             out.unlink(missing_ok=True)
-            raise RuntimeError("Creazione del video non riuscita: " + log_path.read_text(errors="replace")[-400:])
+            raise RuntimeError("The video could not be created: " + log_path.read_text(errors="replace")[-400:])
     return out
 
 
 def make_proxy(source: Source, wav: str | Path, out: Path) -> Path:
-    """Copia leggera che la finestra sa riprodurre, qualunque sia il formato originale."""
+    """A light copy the window can play, whatever the original format."""
     if not source.has_video:
         cmd = ["-i", str(wav), "-c:a", "aac", "-b:a", "192k"]
     else:
@@ -313,7 +313,7 @@ def make_proxy(source: Source, wav: str | Path, out: Path) -> Path:
     partial = out.with_name("partial-" + out.name)
     result = run([ffmpeg(), "-y", "-hide_banner", "-loglevel", "error", *cmd, "-movflags", "+faststart", str(partial)])
     if result.returncode:
-        raise RuntimeError("Anteprima non riuscita: " + result.stderr[-300:])
+        raise RuntimeError("The preview could not be created: " + result.stderr[-300:])
     partial.replace(out)
     return out
 

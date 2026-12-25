@@ -3,11 +3,11 @@ import { clock, type Project } from '@/lib/api'
 import { cn } from '@/lib/utils'
 
 type Props = {
-  project: Project; start: number; bars: number; position: number // 0..1 dentro il momento
+  project: Project; start: number; bars: number; position: number // 0..1 within the moment
   starts: number[]; selected: number; onStart: (bar: number) => void; onPick: (index: number) => void
 }
 
-/** Il pezzo intero: una colonna per barra musicale, così la selezione cade sempre a tempo. */
+/** The whole track: one column per musical bar, so the selection always lands on the beat. */
 export function Waveform({ project, start, bars, position, starts, selected, onStart, onPick }: Props) {
   const strip = useRef<HTMLDivElement>(null)
   const grab = useRef<number | null>(null)
@@ -38,7 +38,7 @@ export function Waveform({ project, start, bars, position, starts, selected, onS
       <div className="relative h-6">
         {starts.map((bar, i) => (
           <button
-            key={i} type="button" onClick={() => onPick(i)} aria-label={`Vai al momento ${i + 1}, ${clock(grid.first_bar + bar * grid.bar)}`}
+            key={i} type="button" onClick={() => onPick(i)} aria-label={`Go to moment ${i + 1}, ${clock(grid.first_bar + bar * grid.bar)}`}
             style={{ left: percent(bar) }}
             className={cn(
               'absolute top-0 grid size-5 place-items-center rounded-full text-[11px] font-semibold tabular-nums transition-colors focus-visible:ring-3 focus-visible:ring-ring/50 focus-visible:outline-none',
@@ -50,8 +50,8 @@ export function Waveform({ project, start, bars, position, starts, selected, onS
         ))}
       </div>
       <div
-        ref={strip} role="slider" tabIndex={0} aria-label="Inizio del reel, in barre" aria-valuemin={1} aria-valuemax={last + 1}
-        aria-valuenow={start + 1} aria-valuetext={`Barra ${start + 1}, da ${clock(grid.first_bar + start * grid.bar)}`}
+        ref={strip} role="slider" tabIndex={0} aria-label="Start of the reel, in bars" aria-valuemin={1} aria-valuemax={last + 1}
+        aria-valuenow={start + 1} aria-valuetext={`Bar ${start + 1}, from ${clock(grid.first_bar + start * grid.bar)}`}
         onKeyDown={keys} onPointerDown={down} onPointerMove={(e) => grab.current !== null && move(barAt(e) - grab.current)}
         onPointerUp={() => (grab.current = null)} onPointerCancel={() => (grab.current = null)}
         className="flex h-24 cursor-grab touch-none items-center rounded-lg focus-visible:ring-3 focus-visible:ring-ring/50 focus-visible:outline-none active:cursor-grabbing"

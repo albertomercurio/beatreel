@@ -1,4 +1,4 @@
-"""Preferenze dell'utente, salvate sul suo computer."""
+"""User preferences, saved on their computer."""
 
 from __future__ import annotations
 
@@ -11,7 +11,7 @@ from . import paths
 
 
 class Settings(BaseModel):
-    handle: str = ""  # @profilo
+    handle: str = ""  # @profile
     producer: str = ""
     link: str = ""
     hashtags: str = "typebeat beatmaker producer"

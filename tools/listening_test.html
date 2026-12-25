@@ -1,9 +1,9 @@
 <!DOCTYPE html>
-<html lang="it">
+<html lang="en">
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<title>Beatreel, prova di ascolto</title>
+<title>Beatreel, listening test</title>
 <style>
 :root{color-scheme:light dark;--bg:#f6f6f4;--card:#fff;--ink:#17181a;--soft:#62656b;--line:#e3e3df;--bar:#c9cac6;--on:#d8431f;--on-ink:#fff;--tint:#fdeee9}
 @media (prefers-color-scheme:dark){:root{--bg:#121314;--card:#1b1c1e;--ink:#eeeeec;--soft:#9ea1a6;--line:#2d2f32;--bar:#4a4d51;--on:#ff6a45;--on-ink:#1a0a05;--tint:#2f1d17}}
@@ -39,11 +39,11 @@ textarea[hidden]{display:none}
 </head>
 <body>
 <main>
-<h1>Quali funzionano come reel?</h1>
-<p class="lead">Per ogni beat il programma ha scelto 5 momenti da 8 barre. Ascoltali, vota, poi premi "Copia i voti" e incollali in chat.</p>
+<h1>Which ones work as a reel?</h1>
+<p class="lead">For each beat the app picked 5 moments of 8 bars. Listen, vote, then press "Copy votes" and send them.</p>
 <div id="tracks"></div>
 </main>
-<footer><div><span id="count" aria-live="polite"></span><button class="copy" id="copy">Copia i voti</button></div><textarea id="out" hidden readonly aria-label="Voti da copiare"></textarea></footer>
+<footer><div><span id="count" aria-live="polite"></span><button class="copy" id="copy">Copy votes</button></div><textarea id="out" hidden readonly aria-label="Votes to copy"></textarea></footer>
 <script>
 const T=/*DATA*/[];
 const PLAY='<svg viewBox="0 0 16 16" aria-hidden="true"><path d="M4 2l10 6-10 6z"/></svg>',STOP='<svg viewBox="0 0 16 16" aria-hidden="true"><path d="M3 2h4v12H3zM9 2h4v12H9z"/></svg>';
@@ -51,32 +51,32 @@ const clock=s=>{s=Math.round(s);return Math.floor(s/60)+':'+String(s%60).padStar
 const el=(tag,props={},...kids)=>{const e=document.createElement(tag);Object.assign(e,props);e.append(...kids);return e};
 const NS='http://www.w3.org/2000/svg',audio=new Audio();let now=null;
 const votes=T.map(t=>t.clips.map(()=>null)),notes=T.map(()=>'');
-const count=()=>{const v=votes.flat();document.getElementById('count').textContent=v.filter(Boolean).length+' votati su '+v.length};
+const count=()=>{const v=votes.flat();document.getElementById('count').textContent=v.filter(Boolean).length+' of '+v.length+' voted'};
 const paint=(ti,ci,pos)=>T[ti].rects.forEach((r,i)=>{const c=ci==null?null:T[ti].clips[ci];const on=c&&i>=c.bar&&i<c.bar+c.bars;r.style.fill=on?'var(--on)':'var(--bar)';r.style.opacity=on&&pos!=null&&i>c.bar+pos*c.bars?.45:1});
 function stop(){if(!now)return;audio.pause();now.b.innerHTML=PLAY;now.b.setAttribute('aria-pressed',false);now=null}
 audio.onended=stop;
 (function tick(){if(now)paint(now.ti,now.ci,audio.duration?audio.currentTime/audio.duration:0);requestAnimationFrame(tick)})();
 T.forEach((t,ti)=>{
   const n=t.level.length,svg=document.createElementNS(NS,'svg');
-  svg.setAttribute('viewBox',`0 0 ${n*8} 64`);svg.setAttribute('preserveAspectRatio','none');svg.setAttribute('role','img');svg.setAttribute('aria-label','Volume di '+t.name+' barra per barra');
+  svg.setAttribute('viewBox',`0 0 ${n*8} 64`);svg.setAttribute('preserveAspectRatio','none');svg.setAttribute('role','img');svg.setAttribute('aria-label','Volume of '+t.name+', bar by bar');
   t.rects=t.level.map((v,i)=>{const r=document.createElementNS(NS,'rect'),h=v*60;for(const[k,x]of Object.entries({x:i*8+1,y:32-h/2,width:6,height:h,rx:2}))r.setAttribute(k,x);svg.append(r);return r});
   const rows=t.clips.map((c,ci)=>{
-    const b=el('button',{className:'play',innerHTML:PLAY});b.setAttribute('aria-pressed',false);b.setAttribute('aria-label',`Ascolta ${t.name} da ${clock(c.start)}`);
+    const b=el('button',{className:'play',innerHTML:PLAY});b.setAttribute('aria-pressed',false);b.setAttribute('aria-label',`Play ${t.name} from ${clock(c.start)}`);
     b.onclick=()=>{const same=now&&now.b===b,old=now;stop();if(old&&old.ti!==ti)paint(old.ti,null);if(same)return;audio.src='data:audio/mp4;base64,'+c.audio;audio.play();now={b,ti,ci};b.innerHTML=STOP;b.setAttribute('aria-pressed',true)};
     const vote=el('div',{className:'vote'});
-    ['Sì','Forse','No'].forEach(v=>{const k=el('button',{textContent:v});k.setAttribute('aria-pressed',false);k.onclick=()=>{votes[ti][ci]=votes[ti][ci]===v?null:v;[...vote.children].forEach(o=>o.setAttribute('aria-pressed',o.textContent===votes[ti][ci]));count()};vote.append(k)});
+    ['Yes','Maybe','No'].forEach(v=>{const k=el('button',{textContent:v});k.setAttribute('aria-pressed',false);k.onclick=()=>{votes[ti][ci]=votes[ti][ci]===v?null:v;[...vote.children].forEach(o=>o.setAttribute('aria-pressed',o.textContent===votes[ti][ci]));count()};vote.append(k)});
     const when=el('div',{},el('span',{className:'when',textContent:clock(c.start)+' – '+clock(c.end)}));
-    if(ci<2)when.append(el('span',{className:'top',textContent:ci?'2ª scelta':'1ª scelta'}));
+    if(ci<2)when.append(el('span',{className:'top',textContent:ci?'2nd choice':'1st choice'}));
     return el('div',{className:'row'},b,el('div',{},when,el('div',{className:'why',textContent:c.why})),vote);
   });
-  const input=el('input',{placeholder:'Per esempio 1:32'});input.oninput=()=>notes[ti]=input.value.trim();
-  document.getElementById('tracks').append(el('section',{},el('h2',{textContent:t.name}),el('p',{className:'meta',textContent:[t.artists,t.bpm+' BPM',t.key].filter(Boolean).join(' · ')}),svg,...rows,el('label',{textContent:"C'è un momento migliore che manca?"},input)));
+  const input=el('input',{placeholder:'For example 1:32'});input.oninput=()=>notes[ti]=input.value.trim();
+  document.getElementById('tracks').append(el('section',{},el('h2',{textContent:t.name}),el('p',{className:'meta',textContent:[t.artists,t.bpm+' BPM',t.key].filter(Boolean).join(' · ')}),svg,...rows,el('label',{textContent:"Is a better moment missing?"},input)));
   paint(ti,0);
 });
 document.getElementById('copy').onclick=async e=>{
-  const text=T.map((t,ti)=>t.name+'\n'+t.clips.map((c,ci)=>`  ${ci+1}. ${clock(c.start)} ${votes[ti][ci]||'-'}`).join('\n')+(notes[ti]?'\n  manca: '+notes[ti]:'')).join('\n');
+  const text=T.map((t,ti)=>t.name+'\n'+t.clips.map((c,ci)=>`  ${ci+1}. ${clock(c.start)} ${votes[ti][ci]||'-'}`).join('\n')+(notes[ti]?'\n  missing: '+notes[ti]:'')).join('\n');
   const out=document.getElementById('out');out.value=text;
-  try{await navigator.clipboard.writeText(text);e.target.textContent='Copiati';setTimeout(()=>e.target.textContent='Copia i voti',1800)}catch{out.hidden=false;out.select()}
+  try{await navigator.clipboard.writeText(text);e.target.textContent='Copied';setTimeout(()=>e.target.textContent='Copy votes',1800)}catch{out.hidden=false;out.select()}
 };
 count();
 </script>

@@ -1,4 +1,4 @@
-"""Misure per barra: quanto è forte, quanto basso c'è, quanto somiglia al resto."""
+"""Per-bar measurements: how loud it is, how much bass it has, how similar it is to the rest."""
 
 from __future__ import annotations
 
@@ -10,16 +10,16 @@ from scipy.signal import butter, sosfiltfilt
 
 from .grid import Grid
 
-SUBDIVISIONS = 16  # sedicesimi: conservano l'ordine delle note dentro la barra
+SUBDIVISIONS = 16  # sixteenth notes: they keep the order of the notes inside the bar
 
 
 @dataclass
 class BarFeatures:
     loudness: np.ndarray  # dB
-    bass: np.ndarray  # dB sotto 120 Hz
-    onsets: np.ndarray  # densità di attacchi
-    similarity: np.ndarray  # barre x barre, 0..1
-    novelty: np.ndarray  # 0..1, quanto la barra apre una sezione nuova
+    bass: np.ndarray  # dB below 120 Hz
+    onsets: np.ndarray  # onset density
+    similarity: np.ndarray  # bars x bars, 0..1
+    novelty: np.ndarray  # 0..1, how much the bar opens a new section
 
 
 def _bar_rms_db(x: np.ndarray, sr: int, grid: Grid) -> np.ndarray:
@@ -31,7 +31,7 @@ def _bar_rms_db(x: np.ndarray, sr: int, grid: Grid) -> np.ndarray:
 
 
 def _bar_matrix(frames: np.ndarray, times: np.ndarray, grid: Grid) -> np.ndarray:
-    """(dim, frame) -> (barre, SUBDIVISIONS, dim) facendo la media in ogni sedicesimo."""
+    """(dim, frames) -> (bars, SUBDIVISIONS, dim), averaging within each sixteenth."""
     edges = grid.first_bar + np.arange(grid.n_bars * SUBDIVISIONS + 1) * grid.bar / SUBDIVISIONS
     idx = np.clip(np.searchsorted(times, edges), 0, frames.shape[1] - 1)
     cells = [frames[:, a : max(b, a + 1)].mean(axis=1) for a, b in zip(idx[:-1], idx[1:])]
@@ -45,7 +45,7 @@ def _cosine(blocks: np.ndarray) -> np.ndarray:
 
 
 def _novelty(similarity: np.ndarray, half: int = 4) -> np.ndarray:
-    """Kernel a scacchiera di Foote sulla matrice di somiglianza."""
+    """Foote's checkerboard kernel over the similarity matrix."""
     n = len(similarity)
     padded = np.pad(similarity, half, mode="edge")
     sign = np.r_[-np.ones(half), np.ones(half)]
@@ -72,14 +72,14 @@ def compute(y: np.ndarray, sr: int, grid: Grid) -> BarFeatures:
     envelope = librosa.onset.onset_strength(S=librosa.power_to_db(spec**2, ref=np.max), sr=sr2)
     onsets = _bar_matrix(envelope[None, :], times, grid)[..., 0].mean(axis=1)
 
-    # timbro e armonia insieme: un tema uguale con la batteria diversa resta simile, ma non identico
+    # timbre and harmony together: the same theme with different drums stays similar, not identical
     mel_blocks = _bar_matrix(mel, times, grid)
     mel_blocks = mel_blocks - mel_blocks.mean(axis=(0, 1), keepdims=True)
     chroma_blocks = _bar_matrix(chroma, times, grid)
     chroma_blocks = chroma_blocks - chroma_blocks.mean(axis=2, keepdims=True)
     similarity = 0.5 * _cosine(mel_blocks) + 0.5 * _cosine(chroma_blocks)
 
-    # per i cambi di sezione conta il colore medio della barra, non le singole note
+    # for section changes what matters is the bar's average color, not its single notes
     color = _cosine(mel_blocks.mean(axis=1))
     return BarFeatures(
         loudness=_bar_rms_db(y, sr, grid), bass=_bar_rms_db(low, sr, grid), onsets=onsets,
